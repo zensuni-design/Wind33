@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: mkdir _site && cp index.html _site/
+      - run: mkdir _site && cp index.html manifest.webmanifest sw.js *.png _site/
       # Sans alertes.json, l'appli affiche « Alertes météo non vérifiées ».
       - run: node scripts/alertes.mjs _site
         continue-on-error: true

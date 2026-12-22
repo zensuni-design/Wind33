@@ -1,6 +1,6 @@
 # Vent des lacs
 
-Prévisions de vent pour six spots des lacs de Lacanau et de Carcans-Hourtin, pensées pour le téléphone.
+Prévisions de vent pour huit points des lacs de Lacanau et de Carcans-Hourtin, pensées pour le téléphone.
 
 - `index.html` : toute l'appli. Les spots sont dans la liste `SPOTS`.
 - `scripts/alertes.mjs` : lit la vigilance Météo-France de la Gironde (flux MeteoAlarm).

@@ -2,39 +2,42 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vent des lacs</title>
+<meta name="theme-color" content="#08161b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Vent des lacs">
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="Vent heure par heure, de jour, sur six spots des lacs de Lacanau et de Carcans-Hourtin. Une carte animée montre le sens du vent, avec la météo, les températures, la vigilance Météo-France, les vacances scolaires et les jours fériés. Pensée pour le téléphone.">
+<meta name="claude:search" content="Vent heure par heure, de jour, sur huit points des lacs de Lacanau et de Carcans-Hourtin. Une carte animée montre le sens du vent, avec la météo, les températures, la vigilance Météo-France, les vacances scolaires et les jours fériés. Pensée pour le téléphone.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--sea:light-dark(#0b6680,#07394a);--lake:light-dark(#63c3d8,#1f7f98);--land:light-dark(#2e6249,#16382b);--bg:light-dark(#fbf0d9,#0a1d24);--ink:light-dark(#12303a,#e9f1f1);--soft:light-dark(#50666c,#9db3b8);--bar:light-dark(#0b6680,#43b4cf);--gust:light-dark(#ff9b80,#a34a35);--hot:light-dark(#b8341a,#ff8f73);--line:light-dark(#e6d7b8,#1c3740);--pick:light-dark(#fff,#13303a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--sea:#06222c;--lake:#17586d;--land:#0e231d;--on:#1b6f87;--bg:#08161b;--ink:#e9f1f1;--soft:#9db3b8;--bar:#43b4cf;--gust:#a34a35;--hot:#ff8f73;--line:#1c3740;--pick:#13303a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .in{max-width:680px;margin:auto;padding-inline:16px}
 button{font:600 17px/1.15 Barlow,system-ui,sans-serif;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--hot);outline-offset:-1px}
 #alert{font-weight:600}#alert a{display:block;padding-block:12px;color:inherit}
-#alert.n1{background:var(--line);font-weight:500;font-size:15px}#alert.n2{background:#ffd93b;color:#241d00}#alert.n3{background:#ff9a2e;color:#241200}#alert.n4{background:#c4161c;color:#fff}
+#alert.n1{background:var(--line);font-weight:500;font-size:15px}#alert.n2{background:#332a00;color:#ffd93b}#alert.n3{background:#ff9a2e;color:#241200}#alert.n4{background:#c4161c;color:#fff}
 header{background:var(--sea);color:#fff}
 #lakes{display:flex;gap:8px;padding-block:10px}
-#lakes button{flex:1;border-radius:8px;background:#ffffff22}
-#lakes [aria-pressed=true]{background:#fff;color:#0b4a5e}
+#lakes button{flex:1;border-radius:8px;background:#ffffff14}
+#lakes [aria-pressed=true]{background:var(--on)}
 #map{position:relative;overflow:hidden;background:var(--land)}
 #map svg{display:block;width:100%;height:100%}
-#flow path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;opacity:.6;stroke-dasharray:46 134;animation:blow linear infinite}
-@keyframes blow{from{stroke-dashoffset:180}to{stroke-dashoffset:0}}
+#flow path{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round;opacity:.55;stroke-dasharray:32 58;animation:blow linear infinite}
+@keyframes blow{from{stroke-dashoffset:90}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){#flow path{animation:none}}
-#map button{position:absolute;transform:translateY(-50%);width:104px;padding:5px 9px;border-radius:8px;background:#fbf0d9;color:#12303a;text-align:left;font-size:15px}
+#map button{position:absolute;transform:translateY(-50%);width:104px;padding:5px 9px;border-radius:8px;background:#12303aee;color:#e9f1f1;text-align:left;font-size:15px}
 #map button b{display:block;font-size:17px}
 #map button[aria-pressed=true]{background:#ff7a59;color:#2a0c04}
 #nord{position:absolute;right:12px;top:10px;color:#fff;font-weight:700;font-size:15px;text-align:center;line-height:1}
-.now{display:grid;grid-template-columns:auto 1fr;gap:0 20px;align-items:center;padding-block:16px 14px}
+.now{display:grid;grid-template-columns:auto 1fr;gap:0 20px;align-items:center;padding-block:10px 14px}
 .now h1{grid-column:1/-1;margin:0;font:700 24px/1.15 "Barlow Semi Condensed",Barlow,sans-serif}
 #wind{font:700 84px/1 "Barlow Semi Condensed",Barlow,sans-serif}#wind small{font-size:26px;margin-left:4px}
 .now p{margin:0;font-size:19px;line-height:1.35}.now p b{color:var(--hot)}
 #days{display:flex;gap:8px}
-#days button{flex:1;border-radius:8px;border:2px solid var(--bar)}
-#days [aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+#days button{flex:1;border-radius:8px;border:2px solid var(--on)}
+#days [aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 #info{margin:14px 0;padding:0;list-style:none}#info li{padding-block:2px}#info .busy{font-weight:700;color:var(--hot)}
 #hours{margin:0;padding:0;list-style:none}#hours li{border-top:1px solid var(--line)}
 #hours button,.head{width:100%;display:grid;grid-template-columns:42px 30px minmax(0,1fr) 72px 60px;gap:8px;align-items:center;text-align:left}
@@ -44,16 +47,18 @@ header{background:var(--sea);color:#fff}
 .b{position:relative;height:18px}.b i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--gust)}.b i+i{background:var(--bar)}
 .v{text-align:right;white-space:nowrap}.v b{font-size:20px}.v em{font-style:normal;color:var(--hot);font-weight:600}
 .d{display:flex;align-items:center;gap:5px;font-size:15px}.d svg{width:19px;height:19px;flex:none}.w svg{display:block;width:30px;height:30px}
-#status{margin:16px 0 0;font-size:15px}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px}#status{margin:0;font-size:15px;color:var(--soft)}
+#refresh{flex:none;padding:0 14px;border-radius:8px;border:2px solid var(--on)}#refresh:disabled{opacity:.6;cursor:default}
+#install{width:100%;margin-top:18px;border-radius:8px;background:var(--on);color:#fff;min-height:50px}#install[hidden]{display:none}#how{margin:10px 0 0}
 footer{padding-block:12px 40px;font-size:14px;color:var(--soft)}footer p{margin:0 0 8px}footer a{color:inherit}
 </style></head><body>
 <div id="alert" role="status"></div>
 <header><div class="in" id="lakes" role="group" aria-label="Lac"></div></header>
 <div id="map"></div>
-<main class="in"><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="gust"></p><p id="from"></p><p id="sky"></p></div></section>
+<main class="in"><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="gust"></p><p id="from"></p><p id="sky"></p></div></section>
 <div id="days" role="group" aria-label="Jour"></div><ul id="info"></ul>
 <div class="head"><span>Heure</span><span></span><span></span><span class="v">vent / raf.</span><span>vient du</span></div><ol id="hours"></ol>
-<p id="status" role="status">Chargement des prévisions…</p></main>
+<button id="install" hidden>Installer l'appli</button><p id="how" role="status" hidden></p></main>
 <footer class="in"><p>Vent moyen et rafales en nœuds. La flèche montre où va le vent. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
 <p>Vent et températures : modèle AROME HD de Météo-France, via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps.</p></footer>
 <script type="application/json" id="snap">null</script>
@@ -65,9 +70,11 @@ const SPOTS = [
   {id: 'moutchic', name: 'Le Moutchic', lake: 0, lat: 44.99, lon: -1.13, side: 'l'},
   {id: 'grande-escoure', name: 'La Grande Escoure', lake: 0, lat: 44.97, lon: -1.13, side: 'l'},
   {id: 'lacanau-ville', name: 'Lacanau Ville', lake: 0, lat: 44.98, lon: -1.10, side: 'r'},
+  {id: 'milieu-lacanau', name: 'Milieu du lac', long: 'Milieu du lac de Lacanau', lake: 0, lat: 44.96, lon: -1.12, side: 'r'},
   {id: 'piqueyrot', name: 'Piqueyrot', lake: 1, lat: 45.19, lon: -1.11, side: 'l'},
   {id: 'bombannes', name: 'Bombannes', lake: 1, lat: 45.09, lon: -1.13, side: 'l'},
-  {id: 'maubuisson', name: 'Maubuisson', lake: 1, lat: 45.07, lon: -1.13, side: 'r'}
+  {id: 'maubuisson', name: 'Maubuisson', lake: 1, lat: 45.07, lon: -1.13, side: 'r'},
+  {id: 'milieu-carcans', name: 'Milieu du lac', long: 'Milieu du lac de Carcans-Hourtin', lake: 1, lat: 45.13, lon: -1.11, side: 'r'}
 ];
 const LAKES = [{name: 'Lacanau', lat: 44.971, lon: -1.1185, km: 9.6, h: 290}, {name: 'Carcans-Hourtin', lat: 45.136, lon: -1.112, km: 19.2, h: 350}];
 const GEO = {"ocean":[[-1.1619,45.3],[-1.1637,45.2841],[-1.17,45.2447],[-1.1725,45.2213],[-1.1752,45.2081],[-1.1761,45.1979],[-1.1768,45.1979],[-1.1881,45.1219],[-1.1903,45.0983],[-1.193,45.0822],[-1.1956,45.0558],[-1.1984,45.0398],[-1.2024,45.0073],[-1.2049,44.9795],[-1.2142,44.9227],[-1.2139,44.9196],[-1.2156,44.914],[-1.2166,44.905],[-1.2179,44.9023],[-1.2175,44.8991],[-1.2184,44.892],[-1.225,44.85],[-1.3,44.85],[-1.3,45.3],[-1.1619,45.3]],"lakes":[[[-1.1353,44.9405],[-1.1326,44.9384],[-1.1326,44.9369],[-1.1278,44.9348],[-1.1251,44.9349],[-1.1251,44.9341],[-1.1244,44.934],[-1.1239,44.9351],[-1.1232,44.9351],[-1.123,44.9358],[-1.1228,44.9345],[-1.1226,44.9353],[-1.1211,44.9357],[-1.1204,44.9364],[-1.1206,44.9361],[-1.1197,44.9355],[-1.1185,44.936],[-1.1187,44.9372],[-1.1179,44.9375],[-1.1179,44.9385],[-1.1161,44.9397],[-1.1167,44.9404],[-1.1156,44.9407],[-1.1161,44.9412],[-1.1161,44.9416],[-1.1153,44.9417],[-1.1152,44.9426],[-1.116,44.9438],[-1.1149,44.9442],[-1.1159,44.9442],[-1.118,44.9457],[-1.1168,44.9465],[-1.113,44.9461],[-1.1111,44.9477],[-1.1111,44.9489],[-1.1101,44.9499],[-1.111,44.9501],[-1.1108,44.9506],[-1.1115,44.9511],[-1.1113,44.952],[-1.1087,44.953],[-1.1089,44.9516],[-1.1101,44.9516],[-1.1108,44.9508],[-1.1099,44.9513],[-1.1092,44.951],[-1.1092,44.9498],[-1.1069,44.9484],[-1.1068,44.9476],[-1.1058,44.9471],[-1.1058,44.9463],[-1.1043,44.9463],[-1.1045,44.9469],[-1.1014,44.9473],[-1.1017,44.9477],[-1.1013,44.9476],[-1.1017,44.948],[-1.1014,44.9481],[-1.1026,44.9481],[-1.1021,44.9479],[-1.1029,44.9475],[-1.1044,44.9476],[-1.1038,44.9478],[-1.1048,44.9483],[-1.1046,44.9486],[-1.1054,44.9493],[-1.1043,44.9501],[-1.1068,44.9505],[-1.1059,44.9513],[-1.1041,44.9513],[-1.1042,44.9517],[-1.106,44.9522],[-1.1035,44.9528],[-1.1025,44.9537],[-1.102,44.9523],[-1.1014,44.9527],[-1.0996,44.9526],[-1.0979,44.9519],[-1.0974,44.9522],[-1.0965,44.9515],[-1.096,44.9519],[-1.0962,44.9537],[-1.0977,44.9541],[-1.0976,44.9547],[-1.099,44.9557],[-1.0985,44.956],[-1.0988,44.9567],[-1.0972,44.9571],[-1.0974,44.9574],[-1.0979,44.9571],[-1.0982,44.9577],[-1.0992,44.9574],[-1.0997,44.9569],[-1.0993,44.9561],[-1.0997,44.9557],[-1.1001,44.9558],[-1.1,44.9567],[-1.1007,44.9568],[-1.1006,44.9575],[-1.102,44.958],[-1.102,44.9586],[-1.1008,44.9605],[-1.1012,44.961],[-1.1007,44.9622],[-1.1011,44.9625],[-1.1003,44.9626],[-1.0995,44.9619],[-1.0979,44.962],[-1.0978,44.9624],[-1.0987,44.9628],[-1.1004,44.9655],[-1.1017,44.9661],[-1.1022,44.9657],[-1.1025,44.9662],[-1.1019,44.9663],[-1.1016,44.9666],[-1.1022,44.9669],[-1.1013,44.9675],[-1.0985,44.9685],[-1.0988,44.9701],[-1.0977,44.9724],[-1.0957,44.9721],[-1.0952,44.9724],[-1.0955,44.973],[-1.0952,44.9731],[-1.0948,44.9728],[-1.0927,44.9734],[-1.0912,44.9733],[-1.092,44.9737],[-1.0917,44.974],[-1.0921,44.9744],[-1.0932,44.9744],[-1.0931,44.9753],[-1.094,44.9749],[-1.0955,44.975],[-1.0941,44.9747],[-1.0946,44.9742],[-1.0965,44.9739],[-1.0962,44.9729],[-1.0982,44.9724],[-1.0989,44.9733],[-1.0983,44.9751],[-1.0974,44.975],[-1.0976,44.9744],[-1.0969,44.9743],[-1.0941,44.9767],[-1.0941,44.9781],[-1.0951,44.978],[-1.0951,44.9781],[-1.0924,44.9782],[-1.0924,44.9787],[-1.0953,44.9789],[-1.0963,44.9782],[-1.097,44.98],[-1.0993,44.9819],[-1.1037,44.984],[-1.1035,44.9853],[-1.1064,44.9868],[-1.1081,44.987],[-1.1089,44.9879],[-1.1083,44.9888],[-1.1084,44.9927],[-1.1098,44.9923],[-1.1093,44.9933],[-1.1097,44.9936],[-1.1092,44.9941],[-1.1097,44.9937],[-1.1103,44.9941],[-1.1116,44.9933],[-1.1117,44.9943],[-1.1109,44.995],[-1.1134,45],[-1.1148,44.9998],[-1.1147,44.9963],[-1.1153,44.9959],[-1.1154,45.0016],[-1.1171,45.0041],[-1.1189,45.0041],[-1.1197,45.0051],[-1.1217,45.0042],[-1.1245,45.0042],[-1.1265,45.0032],[-1.1329,45.0024],[-1.1374,45.0012],[-1.1396,44.9987],[-1.1416,44.9977],[-1.1413,44.9963],[-1.1418,44.9959],[-1.1457,44.9936],[-1.1452,44.9919],[-1.1364,44.9902],[-1.1297,44.9864],[-1.1288,44.9865],[-1.1316,44.9846],[-1.1318,44.983],[-1.1348,44.9813],[-1.1373,44.9792],[-1.1374,44.9772],[-1.1418,44.9746],[-1.1443,44.9717],[-1.1424,44.9689],[-1.1397,44.9671],[-1.1386,44.9651],[-1.1309,44.9608],[-1.1307,44.9594],[-1.1277,44.9577],[-1.1326,44.9569],[-1.1331,44.956],[-1.1327,44.9556],[-1.1239,44.9509],[-1.1278,44.9515],[-1.1317,44.9501],[-1.1322,44.9492],[-1.1311,44.9485],[-1.1318,44.9466],[-1.1316,44.9445],[-1.1345,44.9441],[-1.1334,44.9429],[-1.1329,44.9412],[-1.1336,44.9405],[-1.1349,44.9409],[-1.1353,44.9405]],[[-1.1319,45.0638],[-1.1255,45.0623],[-1.1252,45.0633],[-1.1248,45.0606],[-1.1249,45.0618],[-1.1244,45.0614],[-1.1232,45.0615],[-1.1215,45.0626],[-1.1214,45.0629],[-1.1225,45.0637],[-1.1214,45.0632],[-1.1199,45.064],[-1.1195,45.0638],[-1.1187,45.0652],[-1.1186,45.0642],[-1.1177,45.0642],[-1.1173,45.0648],[-1.1176,45.0657],[-1.1172,45.0666],[-1.1178,45.0668],[-1.1169,45.0667],[-1.1161,45.0655],[-1.1154,45.0665],[-1.1132,45.0656],[-1.1126,45.0663],[-1.113,45.0669],[-1.1117,45.0662],[-1.1117,45.0678],[-1.1112,45.0682],[-1.1106,45.0676],[-1.1104,45.0678],[-1.1107,45.0684],[-1.1115,45.0683],[-1.1111,45.069],[-1.1089,45.0683],[-1.1074,45.0688],[-1.1063,45.0685],[-1.1061,45.0692],[-1.1054,45.0691],[-1.1054,45.0699],[-1.1043,45.0698],[-1.1036,45.0708],[-1.1021,45.0705],[-1.1015,45.0709],[-1.1023,45.0722],[-1.1012,45.0722],[-1.1018,45.0732],[-1.1003,45.0731],[-1.0997,45.0747],[-1.1001,45.0755],[-1.099,45.0765],[-1.1022,45.0803],[-1.1012,45.0804],[-1.1004,45.0798],[-1.0994,45.08],[-1.0993,45.0808],[-1.1001,45.0815],[-1.0997,45.0817],[-1.1008,45.0825],[-1.0982,45.0826],[-1.0983,45.083],[-1.0975,45.0832],[-1.0948,45.0858],[-1.0945,45.0875],[-1.0952,45.0887],[-1.095,45.0894],[-1.094,45.0891],[-1.0934,45.0906],[-1.0943,45.0912],[-1.0941,45.0916],[-1.0951,45.0917],[-1.0957,45.0921],[-1.0937,45.0921],[-1.0943,45.0932],[-1.0936,45.0928],[-1.0932,45.0937],[-1.0936,45.094],[-1.093,45.094],[-1.0933,45.0942],[-1.0926,45.0949],[-1.0934,45.0951],[-1.0931,45.0956],[-1.0916,45.0958],[-1.0937,45.0968],[-1.0933,45.097],[-1.0939,45.0972],[-1.0937,45.0978],[-1.0931,45.0983],[-1.094,45.0985],[-1.0945,45.0979],[-1.0956,45.0985],[-1.0939,45.099],[-1.0943,45.0994],[-1.0936,45.1003],[-1.0955,45.1008],[-1.0952,45.1013],[-1.0963,45.101],[-1.0972,45.1011],[-1.0938,45.1018],[-1.0943,45.1023],[-1.0941,45.1026],[-1.0955,45.1024],[-1.0967,45.1027],[-1.0966,45.1031],[-1.0957,45.1032],[-1.0961,45.1036],[-1.0956,45.1041],[-1.0947,45.1043],[-1.0941,45.1038],[-1.0935,45.1041],[-1.0936,45.1047],[-1.0921,45.1048],[-1.0917,45.1054],[-1.0928,45.1063],[-1.0926,45.1068],[-1.0902,45.1065],[-1.0902,45.1076],[-1.089,45.1076],[-1.0892,45.1081],[-1.09,45.108],[-1.0897,45.1082],[-1.0912,45.1092],[-1.0896,45.1097],[-1.0888,45.1118],[-1.0888,45.113],[-1.0895,45.1133],[-1.0896,45.114],[-1.0888,45.1144],[-1.09,45.1148],[-1.0877,45.1148],[-1.0879,45.1156],[-1.0865,45.1171],[-1.0874,45.1188],[-1.0884,45.119],[-1.0893,45.1212],[-1.0882,45.122],[-1.0886,45.1233],[-1.0912,45.1239],[-1.0921,45.1261],[-1.0884,45.1275],[-1.0884,45.1299],[-1.0858,45.1332],[-1.0861,45.1357],[-1.0857,45.1368],[-1.0865,45.137],[-1.0873,45.138],[-1.0848,45.1406],[-1.0845,45.142],[-1.0856,45.1428],[-1.0853,45.144],[-1.0871,45.1466],[-1.0868,45.1473],[-1.0851,45.1468],[-1.0833,45.1476],[-1.083,45.1485],[-1.0778,45.1517],[-1.0774,45.1534],[-1.0791,45.1544],[-1.0788,45.1556],[-1.0769,45.1554],[-1.0756,45.1609],[-1.0739,45.1617],[-1.0738,45.1634],[-1.0743,45.1639],[-1.0768,45.1629],[-1.0776,45.1644],[-1.078,45.1671],[-1.0803,45.1683],[-1.0803,45.17],[-1.0822,45.1704],[-1.0825,45.1738],[-1.0845,45.177],[-1.0849,45.1771],[-1.0847,45.1776],[-1.0872,45.1801],[-1.0914,45.1793],[-1.0852,45.1806],[-1.0857,45.1819],[-1.0865,45.1824],[-1.0863,45.1829],[-1.0829,45.1836],[-1.0833,45.1855],[-1.084,45.1864],[-1.0853,45.1866],[-1.0885,45.1859],[-1.0902,45.1861],[-1.09,45.1865],[-1.0913,45.1868],[-1.0915,45.1893],[-1.094,45.1894],[-1.0942,45.1898],[-1.091,45.1911],[-1.0924,45.1917],[-1.0929,45.1912],[-1.0939,45.1913],[-1.0938,45.193],[-1.0948,45.1936],[-1.0939,45.1943],[-1.0949,45.1958],[-1.0937,45.1965],[-1.0937,45.1975],[-1.0962,45.1984],[-1.1002,45.2013],[-1.1011,45.2024],[-1.0996,45.204],[-1.1003,45.2042],[-1.1009,45.2036],[-1.1021,45.2042],[-1.1018,45.2043],[-1.1026,45.2043],[-1.1011,45.205],[-1.1023,45.2051],[-1.103,45.2056],[-1.1035,45.205],[-1.1038,45.2054],[-1.105,45.2048],[-1.1042,45.2055],[-1.1048,45.2068],[-1.1054,45.2064],[-1.1079,45.2063],[-1.1086,45.2065],[-1.1077,45.2069],[-1.1083,45.2076],[-1.109,45.2075],[-1.1087,45.2071],[-1.1102,45.2068],[-1.1131,45.2075],[-1.1157,45.2084],[-1.1157,45.2091],[-1.1161,45.2093],[-1.1173,45.2093],[-1.1201,45.2104],[-1.1251,45.2106],[-1.1278,45.2125],[-1.1285,45.212],[-1.1277,45.2112],[-1.1278,45.2099],[-1.127,45.2086],[-1.128,45.2078],[-1.1274,45.2075],[-1.1273,45.2065],[-1.1254,45.2052],[-1.1251,45.2034],[-1.1222,45.2025],[-1.1224,45.2022],[-1.1212,45.2021],[-1.1196,45.2004],[-1.1164,45.2009],[-1.1172,45.2],[-1.1187,45.1998],[-1.1193,45.1989],[-1.1226,45.1981],[-1.1236,45.1969],[-1.1262,45.1955],[-1.1253,45.195],[-1.1237,45.1956],[-1.1239,45.196],[-1.1224,45.1959],[-1.125,45.194],[-1.1305,45.1916],[-1.1331,45.187],[-1.1325,45.1841],[-1.1286,45.1799],[-1.1286,45.1783],[-1.1292,45.1771],[-1.1289,45.1758],[-1.1303,45.1748],[-1.1305,45.174],[-1.1278,45.1717],[-1.1338,45.1691],[-1.1347,45.1678],[-1.1351,45.1656],[-1.1347,45.1628],[-1.132,45.1594],[-1.1322,45.1587],[-1.1369,45.1572],[-1.1391,45.156],[-1.1387,45.153],[-1.1378,45.1518],[-1.1411,45.1495],[-1.1408,45.1474],[-1.1399,45.1459],[-1.1403,45.1449],[-1.1397,45.1428],[-1.1398,45.1402],[-1.1382,45.1383],[-1.1389,45.1357],[-1.1373,45.133],[-1.1376,45.1327],[-1.1368,45.1309],[-1.1392,45.13],[-1.1396,45.129],[-1.1382,45.1267],[-1.1364,45.125],[-1.1358,45.1229],[-1.141,45.1218],[-1.1472,45.1159],[-1.1465,45.113],[-1.1459,45.112],[-1.1406,45.1073],[-1.1376,45.1056],[-1.1358,45.1037],[-1.1339,45.1025],[-1.1377,45.1008],[-1.1412,45.1005],[-1.1419,45.0994],[-1.141,45.097],[-1.1393,45.0961],[-1.1365,45.0929],[-1.1348,45.092],[-1.1341,45.091],[-1.131,45.0891],[-1.1354,45.0899],[-1.1393,45.0894],[-1.1413,45.0881],[-1.1421,45.0856],[-1.142,45.0842],[-1.1399,45.078],[-1.141,45.0767],[-1.141,45.0754],[-1.1424,45.0731],[-1.142,45.0721],[-1.1401,45.0708],[-1.1409,45.0704],[-1.1401,45.0693],[-1.1319,45.0638]]]};
@@ -76,7 +83,7 @@ let HOLS = [["Vacances de Noël",'2026-12-19','2027-01-04','ABC'],["Vacances d'H
 
 const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + SPOTS.map(s => s.lat) + '&longitude=' + SPOTS.map(s => s.lon) +
   '&models=meteofrance_arome_france_hd,meteofrance_seamless&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
-const TZ = 'Europe/Paris', KEY = 'vent-lacs:4', $ = id => document.getElementById(id), n = Math.round;
+const TZ = 'Europe/Paris', KEY = 'vent-lacs:5', $ = id => document.getElementById(id), n = Math.round;
 const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
 const dir = d => DIRS[n(d / 22.5) % 16];
 const WORDS = {N:'nord',S:'sud',E:'est',O:'ouest'};
@@ -91,7 +98,7 @@ const arrow = d => `<svg viewBox="-10 -10 20 20" aria-hidden="true"><path transf
 const cloud = c => `<path d="M8 23a5 5 0 0 1 0-10 7 7 0 0 1 13-1 5.500 5.500 0 0 1 1 11Z" fill="${c}"/>`;
 const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f5a800"/>`;
 const drops = (c, s) => `<path d="M10 25l-1.500 4M16 25l-1.500 4M22 25l-1.500 4" stroke="${c}" stroke-width="2.200" stroke-linecap="round" ${s || ''}/>`;
-const G1 = 'light-dark(#a9b4b6,#8fa1a6)', G2 = 'light-dark(#6d7d82,#6d7d82)', BL = 'light-dark(#1b7fc4,#6cc0f5)';
+const G1 = '#8fa1a6', G2 = '#6d7d82', BL = '#6cc0f5';
 const sky = c => c == null ? ['', ''] : c <= 1 ? [c ? 'Plutôt ensoleillé' : 'Ensoleillé', sun(15, 15, 8) + '<path d="M15 1v3M15 26v3M1 15h3M26 15h3M5 5l2 2M23 23l2 2M25 5l-2 2M7 23l-2 2" stroke="#f5a800" stroke-width="2.200" stroke-linecap="round"/>'] :
   c === 2 ? ['Éclaircies', sun(19, 10, 7) + cloud(G1)] : c === 3 ? ['Couvert', cloud(G2)] :
   c <= 48 ? ['Brouillard', '<path d="M4 10h22M4 16h22M4 22h22" stroke="' + G2 + '" stroke-width="3" stroke-linecap="round"/>'] :
@@ -147,18 +154,23 @@ const drawMap = at => {
   const poly = p => 'M' + p.map(([x, y]) => X(x).toFixed(1) + ' ' + Y(y).toFixed(1)).join('L') + 'Z';
   const cur = at(spot), R = Math.hypot(W, H) / 2 + 30;
   let flow = '';
-  if (cur) for (let x = -R, i = 0; x <= R; x += 30, i++) flow += `<path style="animation-duration:${Math.max(1, 26 / Math.max(cur.w, 1)).toFixed(2)}s;animation-delay:-${(i * 1.7 % 5).toFixed(1)}s" d="M${x.toFixed(0)} ${-R}${Array.from({length: Math.ceil(R / 45)}, (_, j) => `q${(i + j) % 2 ? 7 : -7} 45 0 90`).join('')}"/>`;
+  // 6 tracés qui regroupent chacun une ligne sur 6 : dense à l'œil, léger à animer.
+  if (cur) for (let g = 0; g < 6; g++) {
+    let p = '';
+    for (let x = -R + g * 10, i = g; x <= R; x += 60, i++) p += `M${x.toFixed(0)} ${(-R - i * 37 % 90).toFixed(0)}` + Array.from({length: Math.ceil(R / 45) + 1}, (_, j) => `q${(i + j) % 2 ? 5 : -5} 45 0 90`).join('');
+    flow += `<path style="animation-duration:${Math.max(.6, 13 / Math.max(cur.w, 1)).toFixed(2)}s" d="${p}"/>`;
+  }
   $('map').style.height = H + 'px';
   $('map').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte du lac, ${cur ? 'vent venant ' + du(cur.d) : 'sans prévision'}"><path d="${poly(GEO.ocean)}" fill="var(--sea)"/>${GEO.lakes.map(p => `<path d="${poly(p)}" fill="var(--lake)"/>`).join('')}` +
     (cur ? `<g id="flow" transform="translate(${W / 2} ${H / 2}) rotate(${n(cur.d)})">${flow}</g>` : '') +
-    SPOTS.filter(s => s.lake === lake).map(s => { const c = at(s); return c ? `<g transform="translate(${X(s.lon)} ${Y(s.lat)})"><circle r="15" fill="${s === spot ? '#ff7a59' : '#fbf0d9'}"/><path transform="rotate(${n(c.d) + 180})" d="M0-11 7 8 0 4-7 8Z" fill="#12303a"/></g>` : ''; }).join('') + '</svg><div id="nord" aria-hidden="true">▲<br>N</div>' +
+    SPOTS.filter(s => s.lake === lake).map(s => { const c = at(s); return c ? `<g transform="translate(${X(s.lon)} ${Y(s.lat)})"><circle r="15" fill="${s === spot ? '#ff7a59' : '#e9f1f1'}"/><path transform="rotate(${n(c.d) + 180})" d="M0-11 7 8 0 4-7 8Z" fill="#12303a"/></g>` : ''; }).join('') + '</svg><div id="nord" aria-hidden="true">▲<br>N</div>' +
     SPOTS.filter(s => s.lake === lake).map(s => { const c = at(s), x = X(s.lon); return `<button data-s="${s.id}" aria-pressed="${s === spot}" style="top:${Y(s.lat)}px;${s.side === 'l' ? 'width:' + Math.min(104, x - 24) + 'px;right:' + (W - x + 20) : 'left:' + (x + 20)}px">${s.name}<b>${c ? n(c.w) + ' / ' + n(c.g) : '–'}</b></button>`; }).join('');
 };
 
 const draw = () => {
   drawAlert();
   $('lakes').innerHTML = LAKES.map((l, i) => `<button data-l="${i}" aria-pressed="${i === lake}">${l.name}</button>`).join('');
-  $('spot').textContent = spot.name;
+  $('spot').textContent = spot.long || spot.name;
   if (!data) { drawMap(() => null); return; }
   const nk = key(Date.now()), all = rows(spot).filter(r => r.k >= nk), days = [...new Set(all.map(r => r.day))], today = nk.slice(0, 10), tom = key(Date.now() + 864e5).slice(0, 10);
   if (!days.includes(day)) { day = days[0] || null; sel = null; }
@@ -166,7 +178,7 @@ const draw = () => {
   if (!list.some(r => r.k === sel)) sel = list.length ? list[0].k : null;
   const cache = new Map(SPOTS.map(s => [s, rows(s)])), at = s => cache.get(s).find(r => r.k === sel), cur = at(spot);
   drawMap(at);
-  $('spot').textContent = spot.name + (cur ? (cur.k === nk ? ', maintenant' : ', ' + (day === today ? '' : day === tom ? 'demain ' : dayName(day, {weekday:'long'}) + ' ') + 'à ' + cur.h + ' h') : '');
+  $('spot').textContent = (spot.long || spot.name) + (cur ? (cur.k === nk ? ', maintenant' : ', ' + (day === today ? '' : day === tom ? 'demain ' : dayName(day, {weekday:'long'}) + ' ') + 'à ' + cur.h + ' h') : '');
   $('wind').innerHTML = cur ? n(cur.w) + '<small>nds</small>' : '';
   $('gust').innerHTML = cur ? 'Rafales <b>' + n(cur.g) + '</b>' : '';
   $('from').textContent = cur ? 'Vent ' + du(cur.d) : '';
@@ -178,7 +190,7 @@ const draw = () => {
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
   $('hours').innerHTML = list.map(r => `<li><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b>${n(r.w)}</b> / <em>${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
-  $('status').textContent = (live ? 'À jour, chargé ' : failed ? 'Pas de connexion : prévisions chargées ' : 'Mise à jour en cours. Prévisions chargées ') + local(data.at, {weekday:'long', hour:'numeric', minute:'2-digit'}) + '.';
+  $('status').textContent = (live ? 'À jour, ' : failed ? 'Échec de la mise à jour. Prévisions de ' : 'Prévisions de ') + local(data.at, {weekday:'long', hour:'numeric', minute:'2-digit'}) + '.';
 };
 
 const get = async u => { const r = await fetch(u, {signal: AbortSignal.timeout(12000), cache: 'no-cache'}); if (!r.ok) throw Error(r.status); return r.json(); };
@@ -186,15 +198,15 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({data, alert
 const newer = a => { if (a && Array.isArray(a.alerts) && (!alerts || a.checked > alerts.checked)) alerts = a; };
 let busy = false, failed = false;
 const load = async () => {
-  if (busy) return; busy = true; failed = false;
+  if (busy) return; busy = true; failed = false; $('refresh').disabled = true; $('refresh').textContent = 'Mise à jour…';
   await Promise.allSettled([
-    get(API).catch(() => get(API)).then(f => { if (f.length !== SPOTS.length) throw Error('incomplet'); data = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; live = true; }).catch(() => { live = false; failed = true; if (!data) $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion puis recharge la page.'; }),
+    get(API).catch(() => get(API)).then(f => { if (f.length !== SPOTS.length) throw Error('incomplet'); data = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; live = true; }).catch(() => { live = false; failed = true; if (!data) $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion, puis actualise.'; }),
     get('alertes.json').then(newer),
     get('https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=100&order_by=start_date&select=description,population,start_date,end_date,location&where=' + encodeURIComponent(`end_date>="${key(Date.now() - 864e5).slice(0, 10)}" and location in ("Bordeaux","Lille","Paris")`)).then(r => {
       const ld = s => key(Date.parse(s)).slice(0, 10), h = r.results.filter(x => x.population !== 'Enseignants').map(x => { const a = ld(x.start_date); let b = ld(x.end_date); if (b <= a) b = new Date(Date.parse(a) + 864e5).toISOString().slice(0, 10); return [x.description, a, b, {Bordeaux:'A', Lille:'B', Paris:'C'}[x.location]]; });
       if (h.length) HOLS = h; })
   ].map(p => p.finally(draw)));
-  busy = false; save(); draw();
+  busy = false; $('refresh').disabled = false; $('refresh').textContent = 'Actualiser'; save(); draw();
 };
 
 const pick = (box, fn) => $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fn(b.dataset); draw(); const f = $(box).querySelector('[aria-pressed=true]'); if (f) f.focus({preventScroll: true}); });
@@ -203,6 +215,22 @@ pick('lakes', d => { lake = +d.l; if (spot.lake !== lake) spot = SPOTS.find(s =>
 pick('map', d => { spot = SPOTS.find(s => s.id === d.s); keep(); });
 pick('days', d => { day = d.d; sel = null; });
 pick('hours', d => { sel = d.k; });
+
+$('refresh').onclick = () => load();
+
+// Installation : fenêtre du navigateur si elle existe (Android, Chrome, Edge), sinon mode d'emploi.
+let ask = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('install').hidden = installed();
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('how').hidden = true; });
+addEventListener('appinstalled', () => { ask = null; $('install').hidden = true; $('how').hidden = false; $('how').textContent = "L'appli est installée."; });
+$('install').onclick = async () => {
+  if (ask) { const e = ask; ask = null; e.prompt(); await e.userChoice; return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('how').textContent = ios ? "Sur iPhone : touche le bouton Partager du navigateur (carré avec une flèche vers le haut), puis « Sur l'écran d'accueil »." : "Ouvre le menu du navigateur, puis choisis « Installer l'application » ou « Ajouter à l'écran d'accueil ».";
+  $('how').hidden = false;
+};
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 const snap = JSON.parse($('snap').textContent); if (snap) { data = snap.data; alerts = snap.alerts; }
 try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { if (c.data && (!data || c.data.at > data.at)) data = c.data; newer(c.alerts); } spot = SPOTS.find(s => s.id === localStorage.getItem(KEY + ':spot')) || spot; lake = spot.lake; } catch (e) {}
