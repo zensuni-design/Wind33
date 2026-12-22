@@ -24,6 +24,7 @@ header{background:var(--sea);color:#fff}
 #lakes [aria-pressed=true]{background:var(--on)}
 #map{position:relative;overflow:hidden;background:var(--land);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #map.zoomed{touch-action:none;cursor:grab}
+#map .photo{position:absolute;max-width:none;pointer-events:none}.aerial .sea{display:none}
 #map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pin{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:#e9f1f1;color:#12303a;display:grid;place-items:center;pointer-events:none}.pin.on{background:#ff7a59}.pin svg{width:21px;height:21px}
 #zoom{position:absolute;right:8px;bottom:8px;display:grid;gap:6px}
@@ -75,6 +76,7 @@ footer{padding-block:12px 40px;font-size:14px;color:var(--soft)}footer p{margin:
 <footer class="in"><details><summary>Explications et sources</summary><p>Vent moyen et rafales en nœuds (nds). 1 nœud = 1,85 km/h. Couleur des chiffres : gris jusqu'à 6 nœuds, bleu de 7 à 10, vert de 11 à 15 (vent idéal, autour de 13), jaune de 16 à 20, orange de 21 à 26, rouge à partir de 27. Les rafales sont en gris, car leur prévision est moins fiable. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
 <p>Zones mauves : estimées d'après la hauteur des arbres sur les berges et le sens du vent. L'abri est fort sur 500 m environ, puis s'estompe jusque vers 1 km. Les chiffres des spots n'en tiennent pas compte.</p>
 <p>Clapot : hauteur des vagues estimée d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch), l'abri des arbres et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Derrière une rive, une pointe ou une île, les vagues repartent de zéro. Formule du Shore Protection Manual, sans les hauts-fonds.</p>
+<p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
 <p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour, via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer>
 <script type="application/json" id="snap">null</script>
 <script>{
@@ -238,10 +240,23 @@ const crests = (W, H, k) => {
 const ZMAX = 5; let view = {z: 1, x: 0, y: 0};
 const kmX = lon => (lon - LAKES[lake].lon) * 111.2 * Math.cos(LAKES[lake].lat * Math.PI / 180), kmY = lat => (LAKES[lake].lat - lat) * 111.2;
 const scale = () => LAKES[lake].h / LAKES[lake].km * view.z;
+// Photos satellites sous la carte, [ouest, sud, est, nord]. La grande, moins fine, ne sert qu'aux écrans larges.
+const PHOTOS = {"lacanau": [-1.24561, 44.92694, -0.99139, 45.01506], "carcans": [-1.29685, 45.04877, -0.92715, 45.22323], "large": [-1.72, 44.9, -0.5, 45.23]}, photo = {};
+const photosOf = W => [...(W > 560 ? ['large'] : []), lake ? 'carcans' : 'lacanau'].map(k => {
+  if (!photo[k]) { const i = photo[k] = new Image(); i.className = 'photo'; i.alt = ''; i.dataset.k = k; i.onload = () => drawPhotos(); i.src = 'photo-' + k + '.webp'; }
+  return photo[k];
+});
+// Les images sont gardées d'un dessin à l'autre pour ne pas clignoter. Sans photo (hors ligne), le fond uni reste.
+const drawPhotos = () => {
+  const m = $('map'), ok = photosOf(m.clientWidth).filter(i => i.naturalWidth);
+  m.querySelectorAll('.photo').forEach(i => { if (!ok.includes(i)) i.remove(); });
+  m.prepend(...ok); m.classList.toggle('aerial', ok.some(i => i.dataset.k !== 'large')); place();
+};
 const place = () => {
   const L = LAKES[lake], W = $('map').clientWidth || 360, H = L.h, my = L.km / 2 * (1 - 1 / view.z), mx = view.z > 1 ? 3.5 : 0;
   view.x = Math.max(-mx, Math.min(mx, view.x)); view.y = Math.max(-my, Math.min(my, view.y));
   const k = scale(), X = lon => W / 2 + (kmX(lon) - view.x) * k, Y = lat => H / 2 + (kmY(lat) - view.y) * k;
+  $('map').querySelectorAll('.photo').forEach(i => { const [x0, y0, x1, y1] = PHOTOS[i.dataset.k]; i.style.cssText = `left:${X(x0)}px;top:${Y(y1)}px;width:${X(x1) - X(x0)}px;height:${Y(y0) - Y(y1)}px`; });
   $('map').querySelectorAll('.geo').forEach(g => g.setAttribute('transform', `translate(${W / 2 - view.x * k} ${H / 2 - view.y * k}) scale(${k})`));
   $('map').querySelectorAll('.pin').forEach(p => { const s = SPOTS.find(s => s.id === p.dataset.p); p.style.left = X(s.lon) + 'px'; p.style.top = Y(s.lat) + 'px'; });
   $('map').querySelectorAll('[data-s]').forEach(b => { const s = SPOTS.find(s => s.id === b.dataset.s), x = X(s.lon); b.style.top = Y(s.lat) + (s.dy || 0) + 'px'; if (s.side === 'b') { b.style.top = Y(s.lat) + 46 + 'px'; b.style.left = x - 10 + 'px'; b.style.width = '106px'; b.style.whiteSpace = 'nowrap'; } else if (s.side === 'l') { b.style.right = W - x + 20 + 'px'; b.style.width = (view.z === 1 ? Math.min(104, x - 24) : 104) + 'px'; } else b.style.left = x + 20 + 'px'; });
@@ -261,14 +276,14 @@ const drawMap = at => {
   lakeWind = at(SPOTS.find(s => s.id === L.mid)); if (lakeWind && cur) lakeWind = {...lakeWind, d: cur.d};
   const dark = layer === 'clapot' ? (lakeWind ? chopImage(lake, lakeWind) : '') : cur ? shade(lake, cur.d) : '', mine = SPOTS.filter(s => s.lake === lake);
   $('map').style.height = H + 'px'; $('map').classList.toggle('clapot', layer === 'clapot');
-  $('map').innerHTML = `<svg role="img" aria-label="Carte du lac, ${cur ? 'vent venant ' + du(cur.d) : 'sans prévision'}"><g class="geo"><path d="${poly(GEO.ocean)}" fill="var(--sea)"/>${GEO.lakes.map((p, i) => `<path fill-rule="evenodd" d="${[p, ...GEO.holes[i]].map(poly).join('')}" fill="var(--lake)"/>`).join('')}</g></svg>` +
+  $('map').innerHTML = `<svg role="img" aria-label="Carte du lac, ${cur ? 'vent venant ' + du(cur.d) : 'sans prévision'}"><g class="geo"><path d="${poly(GEO.ocean)}" fill="var(--sea)" class="sea"/>${GEO.lakes.map((p, i) => `<path fill-rule="evenodd" d="${[p, ...GEO.holes[i]].map(poly).join('')}" fill="var(--lake)"/>`).join('')}</g></svg>` +
     flow +
     (dark ? `<svg aria-hidden="true"><clipPath id="lac"><path clip-rule="evenodd" d="${water}"/></clipPath><g class="geo"><g clip-path="url(#lac)"><image id="shade" href="${dark}" x="${kmX(T.x0)}" y="${kmY(T.y1)}" width="${kmX(T.x1) - kmX(T.x0)}" height="${kmY(T.y0) - kmY(T.y1)}" preserveAspectRatio="none"/></g></g></svg>` : '') +
     (layer === 'clapot' ? '<svg aria-hidden="true"><g id="crest"></g></svg>' : '') +
     mine.map(s => { const c = at(s); return c ? `<div class="pin${s === spot ? ' on' : ''}" data-p="${s.id}" style="--t:${(12 / Math.max(c.w, 1)).toFixed(2)}s">${arrow(cur ? cur.d : c.d)}</div>` : ''; }).join('') + '<div id="nord" aria-hidden="true">▲<br>N</div>' +
     mine.map(s => { const c = at(s); return `<button data-s="${s.id}" aria-pressed="${s === spot}">${s.name}<b>${c ? (layer === 'clapot' ? cm(chopAt(lake, lakeWind, s.lat, s.lon)).replace('environ ', '').replace('moins de ', '< ') : num(c.w) + ' nds <small>raf. ' + n(c.g) + '</small>') : '–'}</b></button>`; }).join('') +
     '<div id="zoom"><button id="zin" data-z="1.6" aria-label="Zoomer">+</button><button id="zout" data-z="0.625" aria-label="Dézoomer">−</button></div>';
-  place();
+  drawPhotos();
 };
 // Gestes : deux doigts pour zoomer, un doigt pour déplacer une fois zoomé, double-clic ou boutons.
 {
