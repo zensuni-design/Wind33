@@ -398,32 +398,25 @@ const drawMap = at => {
 
 const about5 = t => Math.round(t / 3e5) * 3e5, hm = t => local(t, {hour: 'numeric', minute: '2-digit', hourCycle: 'h23'}).replace(/^0?(\d+):(\d+)$/, (_, h, m) => h + '\u00a0h' + (m === '00' ? '' : '\u00a0' + m));
 const full = t => (key(t).slice(0, 10) === key(Date.now()).slice(0, 10) ? '' : dayName(key(t).slice(0, 10), {weekday: 'long'}) + ' ') + 'à\u00a0' + hm(t);
-// Compte à rebours : anneau rempli depuis la dernière publication jusqu'à la prochaine, prévue d'après DELAYS.
-// known : dernier calcul vu de chaque modèle ; fresh : nouvelles prévisions tout juste arrivées.
+// Compte à rebours : la prochaine publication, tous modèles confondus. L'anneau se remplit depuis la dernière.
+// known : dernier calcul vu de chaque modèle ; seen : dernier calcul déjà montré ; fresh : prévisions tout juste arrivées.
 const SETTLE = 10 * 60e3; // Open-Meteo conseille d'attendre 10 min après la publication, le temps que tous ses serveurs l'aient.
-const known = {}; let farNow = false, fresh = null;
+const known = {}; const seen = {}; let fresh = null;
 const metasOf = m => MODELS[m].id ? [MODELS[m].meta] : ['meteofrance_arome_france_hd', 'ecmwf_ifs'];
-// seen : dernier calcul de chaque modèle déjà montré. announce signale les plus récents ; mark les note en silence.
-const seen = {};
+const metaOf = m => metasOf(m)[0], runKnown = m => known[metaOf(m)], isNew = m => { const k = runKnown(m); return !!k && k[0] > (seen[metaOf(m)] || Infinity); };
 const mark = () => { if (data && data.runs) metasOf(model).forEach((q, i) => { if (data.runs[i]) seen[q] = data.runs[i][0]; }); };
-const announce = () => {
-  if (!data || !data.runs || wanted !== model) return;
-  const news = metasOf(model).map((q, i) => !!(data.runs[i] && seen[q] && data.runs[i][0] > seen[q])); mark();
-  if (news.some(Boolean)) { fresh = {name: MODELS[news[0] ? model : 'ecmwf'].name, at: Date.now()}; if (news[0]) notify(model); countdown(); }
-};
+const names = ms => ms.map(m => MODELS[m].name).join(', ').replace(/, ([^,]*)$/, ' et $1');
 const span = ms => { const t = Math.ceil(ms / 6e4), h = Math.floor(t / 60); return t < 1 ? 'un instant' : (h ? h + '\u00a0h ' : '') + (t % 60 || !h ? t % 60 + '\u00a0min' : ''); };
 const countdown = () => {
-  const now = Date.now(), i = farNow && !MODELS[model].id ? 1 : 0, m = i ? 'ecmwf' : model, name = MODELS[m].name, run = data && data.runs && data.runs[i], k = known[metasOf(model)[i]];
-  let text = '', part = 0;
-  if (run) {
-    const due = nextOf(m, run[0]); part = Math.max(0, Math.min(1, (now - run[1]) / (due - run[1])));
-    text = k && k[0] > run[0] ? `Nouvelle version ${name} publiée, <b>chargement dans ${span(k[1] + SETTLE - now)}</b>`
-      : now < due ? `Prochaine mise à jour ${name} <b>dans ${span(due - now)}</b> (vers ${hm(about5(due))})`
-      : now < due + 30 * 60e3 ? `Mise à jour ${name} <b>attendue d'une minute à l'autre</b>` : `Mise à jour ${name} en retard, attendue vers ${hm(about5(due))}`;
-  }
+  const now = Date.now(), all = Object.keys(MODELS), wait = all.filter(isNew);
+  // Un modèle en retard de plus de 30 min laisse la place au suivant.
+  const [m, due] = all.map(m => [m, nextOf(m, runKnown(m) && runKnown(m)[0])]).filter(([m, t]) => !isNew(m) && t > now - 30 * 60e3).sort((a, b) => a[1] - b[1])[0] || [];
+  const last = Math.max(0, ...all.map(m => runKnown(m) ? runKnown(m)[1] : 0)), part = wait.length ? 1 : m && last ? Math.max(0, Math.min(1, (now - last) / (due - last))) : 0;
+  const text = !data ? '' : wait.length ? `Nouvelle version ${names(wait)}, <b>chargement dans ${span(Math.max(...wait.map(m => runKnown(m)[1])) + SETTLE - now)}</b>`
+    : !m ? '' : now < due ? `Prochaine mise à jour : ${MODELS[m].name} <b>dans ${span(due - now)}</b> (vers ${hm(about5(due))})` : `Mise à jour ${MODELS[m].name} <b>attendue d'une minute à l'autre</b>`;
   $('count').innerHTML = text; $('ring').style.display = text ? '' : 'none'; $('arc').style.strokeDashoffset = (100 * (1 - part)).toFixed(1);
   if (fresh && !document.hidden) { fresh.seen ||= now; if (now - fresh.seen > 30 * 60e3) fresh = null; }
-  const f = fresh ? `Nouvelles prévisions ${fresh.name} reçues ${full(fresh.at)}` : ''; if ($('fresh').textContent !== f) $('fresh').textContent = f;
+  const f = fresh ? `Nouvelles prévisions ${names(fresh.list)} reçues ${full(fresh.at)}` : ''; if ($('fresh').textContent !== f) $('fresh').textContent = f;
   document.title = (fresh && !fresh.seen ? '● ' : '') + 'Vent des lacs';
   document.querySelectorAll('#model option').forEach(o => { const t = label(o.value) + ', màj vers ' + hm(about5(nextOf(o.value))); if (o.textContent !== t) o.textContent = t; });
 };
@@ -459,7 +452,7 @@ const draw = () => {
   // Heure du calcul (run) du modèle affiché, puis heure de chargement par l'appli.
   const run = data.runs && data.runs[cur && cur.far ? 1 : 0];
   $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${'Modèle ' + (cur && cur.far ? 'ECMWF' : MODELS[model].name)}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
-  farNow = !!(cur && cur.far); countdown(); drawCompare();
+  countdown(); drawCompare();
 };
 
 const get = async u => { const r = await fetch(u, {signal: AbortSignal.timeout(12000), cache: 'no-cache'}); if (!r.ok) throw Error(r.status); return r.json(); };
@@ -486,19 +479,17 @@ const loadModel = async m => {
 const redraw = () => { const a = document.activeElement, q = a && a.dataset && ['k', 'd', 'l', 's', 'm'].find(x => a.dataset[x] !== undefined), v = q && a.dataset[q]; draw(); if (q && !document.contains(a)) document.querySelector(`button[data-${q}="${v}"]`)?.focus({preventScroll: true}); };
 // Les autres modèles, pour comparer : une seule requête pour tous. Ils servent aussi quand on change de modèle.
 let lastOthers = 0;
-const loadOthers = async () => {
-  lastOthers = Date.now(); const list = Object.keys(MODELS).filter(m => MODELS[m].id && m !== model);
-  const u = apiOf(list[0]).replace('models=' + MODELS[list[0]].id, 'models=' + list.map(m => MODELS[m].id));
+const loadOthers = async (ms = Object.keys(MODELS)) => {
+  lastOthers = Date.now(); ms = ms.filter(m => m !== model); const list = ms.filter(m => MODELS[m].id), done = (m, spots) => { if (m === model) return;
+    const runs = metasOf(m).map(q => known[q] || null); store[m] = {spots, at: Date.now(), ...(runs[0] && {runs})}; };
   await Promise.all([
-    get(u).then(f => { if (!Array.isArray(f) || f.length !== MIDS.length) return;
-      for (const m of list) { const id = '_' + MODELS[m].id, cut = o => Object.fromEntries(Object.entries(o).filter(([k]) => k === 'time' || k.endsWith(id)).map(([k, v]) => [k.replace(id, ''), v]));
-        if (m !== model && f.every(x => x.hourly['wind_speed_10m' + id])) store[m] = {spots: f.map(x => ({hourly: cut(x.hourly), daily: cut(x.daily)})), at: Date.now()}; } }),
-    model !== 'arome' && get(API).then(f => { if (model !== 'arome' && Array.isArray(f) && f.length === SPOTS.length) store.arome = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; })
+    list.length && get(apiOf(list[0]).replace('models=' + MODELS[list[0]].id, 'models=' + list.map(m => MODELS[m].id))).then(f => { if (!Array.isArray(f) || f.length !== MIDS.length) return;
+      // Avec plusieurs modèles, chaque nom de colonne finit par celui du modèle.
+      for (const m of list) { const id = list.length > 1 ? '_' + MODELS[m].id : '', cut = o => Object.fromEntries(Object.entries(o).filter(([k]) => k === 'time' || k.endsWith(id)).map(([k, v]) => [id ? k.replace(id, '') : k, v]));
+        if (f.every(x => x.hourly['wind_speed_10m' + id])) done(m, f.map(x => ({hourly: cut(x.hourly), daily: cut(x.daily)}))); } }),
+    ms.includes('arome') && get(API).then(f => { if (Array.isArray(f) && f.length === SPOTS.length) done('arome', f.map(x => ({hourly: x.hourly, daily: x.daily}))); })
   ].map(p => Promise.resolve(p).catch(() => {}))); save(); redraw();
 };
-// Vrai si l'un d'eux a dû être publié depuis son dernier chargement.
-const othersDue = () => { const now = Date.now(); return now - lastOthers > 20 * 60e3 && Object.keys(MODELS).some(m => { if (m === model) return false; if (!store[m]) return true;
-  const D = DELAYS[m], step = 24 / D.length * 36e5; for (let t = Math.floor(now / step) * step, i = 0; i < 6; i++, t -= step) { const p = t + D[Math.round(t % 864e5 / step) % D.length] * 36e5 + SETTLE + 5 * 60e3; if (p <= now && p > store[m].at) return true; } return false; }); };
 const drawCompare = () => {
   const cells = Object.keys(MODELS).map(m => { let r = null; try { r = store[m] && rows(spot, m, store[m]).find(r => r.k === sel && !r.far); } catch (e) {} return [m, r]; });
   $('compare').hidden = !sel || cells.filter(c => c[1]).length < 2;
@@ -524,7 +515,7 @@ pick('map', d => { spot = SPOTS.find(s => s.id === d.s); keep(); });
 pick('days', d => { day = d.d; sel = null; });
 pick('hours', d => { sel = d.k; });
 
-$('refresh').onclick = () => load().then(mark).then(loadOthers);
+$('refresh').onclick = () => load().then(mark).then(() => loadOthers());
 
 // Installation : fenêtre du navigateur si elle existe (Android, Chrome, Edge), sinon mode d'emploi.
 let ask = null;
@@ -553,7 +544,7 @@ const choose = async m => {
   if (!c || !c.runs || Date.now() - c.at > 6e5) { await loadModel(wanted); save(); draw(); } mark();
 };
 try { draw(); } catch (e) { data = null; draw(); }
-load().then(mark).then(loadOthers);
+load().then(mark).then(() => loadOthers()).then(() => watch());
 const size = () => $('map').clientWidth + 'x' + (wide.matches ? $('map').clientHeight : 0);
 const sizer = new ResizeObserver(() => { if (size() !== sizer.w) { sizer.w = size(); draw(); } }); sizer.w = size(); sizer.observe($('map'));
 // Séparation carte / prévisions, sur PC. La taille choisie est gardée sur l'appareil.
@@ -569,33 +560,36 @@ const sizer = new ResizeObserver(() => { if (size() !== sizer.w) { sizer.w = siz
   sep.addEventListener('dblclick', () => { root.style.removeProperty('--carte'); try { localStorage.removeItem('vent-lacs:largeur'); } catch (e) {} show(); });
   show();
 }
-// Page laissée ouverte : toutes les 20 s on met à jour le compte à rebours. Une fois l'heure prévue passée, on
-// demande seulement l'heure du dernier calcul, et on ne charge les prévisions que s'il y a du nouveau.
-let checking = false, lastCheck = 0, lastTry = 0, lastAlert = Date.now(), hour = key(Date.now());
+// Page laissée ouverte : toutes les 20 s on met à jour le compte à rebours. Une fois l'heure prévue d'un modèle passée,
+// on demande seulement l'heure de son dernier calcul, et on ne charge ses prévisions que s'il y a du nouveau.
+let checking = false, lastTry = 0, lastAlert = Date.now(), hour = key(Date.now()); const asked = {};
+// Prévisions à recharger : chargées avant que le dernier calcul connu soit complet, ou trop vieilles.
+const stale = m => { const k = runKnown(m), d = store[m], now = Date.now(); return !d || now - d.at > 6 * 36e5 || !!k && now >= k[1] + SETTLE && d.at < k[1] + SETTLE; };
 const watch = async () => {
-  const now = Date.now(), h = key(now);
+  const now = Date.now(), h = key(now), all = Object.keys(MODELS);
   if (h !== hour) { const day1 = h.slice(0, 10) !== hour.slice(0, 10), follow = sel === hour; hour = h; if (follow) sel = null; redraw(); if (day1) load(); } else countdown();
   if (checking || busy || !data || wanted !== model) return; checking = true;
   try {
     if (now - lastAlert > 15 * 60e3) { lastAlert = now; await get('alertes.json').then(newer).then(() => { drawAlert(); save(); }).catch(() => {}); }
-    const m = model, d = data, metas = metasOf(m), runs = metas.map((q, i) => d.runs && d.runs[i]), dues = runs.map((r, i) => r ? nextOf(i ? 'ecmwf' : m, r[0]) : 0);
-    const ask = metas.filter((q, i) => now >= dues[i] && !(runs[i] && known[q] && known[q][0] > runs[i][0])), late = dues.every(t => now > t + 2 * 36e5);
-    if (ask.length && now - lastCheck >= (runs.includes(null) || runs.includes(undefined) ? 1 : late ? 15 : 5) * 60e3) {
-      lastCheck = now;
-      await Promise.all(ask.map(q => runOf(q).then(r => { if (!r) return; known[q] = r; const i = metas.indexOf(q); if (!runs[i] && d.at >= r[1] + SETTLE) d.runs = Object.assign([null, null], d.runs, {[i]: r}); })));
-      redraw();
+    for (const m of all) {
+      const q = metaOf(m), k = known[q], due = k ? nextOf(m, k[0]) : 0;
+      if (isNew(m) || now < due || now - (asked[q] || 0) < (!k ? 1 : now > due + 2 * 36e5 ? 15 : 5) * 60e3) continue;
+      asked[q] = now; const r = await runOf(q); if (!r) continue;
+      known[q] = r; seen[q] ||= r[0]; const d = store[m]; if (d && !(d.runs && d.runs[0]) && d.at >= r[1] + SETTLE) { d.runs = Object.assign([null, null], d.runs, {0: r}); redraw(); }
     }
-    const t = Date.now(), ready = metas.some(q => known[q] && t >= known[q][1] + SETTLE && d.at < known[q][1] + SETTLE);
-    if ((ready || failed || t - d.at > 12 * 36e5) && t - lastTry > 5 * 60e3 && model === m && !busy) {
-      lastTry = t; await loadModel(m); save();
-    }
-    announce();
-    if (othersDue()) loadOthers();
+    countdown();
+    // Deux modèles publiés à moins de 5 min d'écart sont annoncés ensemble.
+    const t = Date.now(); if (all.some(m => isNew(m) && t < runKnown(m)[1] + SETTLE && t > runKnown(m)[1] + SETTLE - 5 * 60e3)) return;
+    const old = all.filter(stale), mine = old.includes(model) || model === 'arome' && old.includes('ecmwf'), rest = old.filter(m => m !== model);
+    if ((mine || failed) && t - lastTry > 5 * 60e3) { lastTry = t; await loadModel(model); save(); }
+    if (rest.length && Date.now() - lastOthers > 5 * 60e3) await loadOthers(rest);
+    const news = all.filter(m => isNew(m) && !stale(m) && Date.now() >= runKnown(m)[1] + SETTLE);
+    if (news.length) { news.forEach(m => { seen[metaOf(m)] = runKnown(m)[0]; }); fresh = {list: news, at: Date.now()}; notify(news); countdown(); }
   } finally { checking = false; }
 };
 setInterval(watch, 20e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) watch(); });
-addEventListener('online', () => { lastCheck = lastTry = 0; watch(); });
+addEventListener('online', () => { for (const q in asked) delete asked[q]; lastTry = lastOthers = 0; watch(); });
 
 // Notification du navigateur, tant que la page est ouverte. Android n'accepte que celles du service worker.
 const bell = $('bell'), canNotify = 'Notification' in window && location.protocol !== 'file:'; let bellOn = false;
@@ -605,17 +599,19 @@ const pop = async (title, body) => {
   const o = {body, icon: 'icon-192.png', tag: 'vent-lacs-maj', renotify: true}, reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
   try { if (reg && reg.active) await reg.showNotification(title, o); else { const x = new Notification(title, o); x.onclick = () => { focus(); x.close(); }; } } catch (e) {}
 };
-const notify = m => {
+const notify = ms => {
   if (!bellOn || Notification.permission !== 'granted') return;
-  const now = key(Date.now()), all = rows(spot).filter(r => r.k >= now), list = all.filter(r => r.day === all[0].day), top = list.reduce((a, r) => r.w > a.w ? r : a, list[0]);
-  pop(MODELS[m].name + ' mis à jour', top ? `${spot.long || spot.name}, ${top.day === now.slice(0, 10) ? "aujourd'hui" : dayName(top.day, {weekday: 'long'})} : jusqu'à ${n(top.w)} nœuds vers ${top.h} h, vent ${du(top.d)}.` : 'Nouvelles prévisions reçues.');
+  const now = key(Date.now()), best = m => { const all = rows(spot, m, store[m]).filter(r => r.k >= now), list = all.filter(r => r.day === all[0].day); return list.reduce((a, r) => r.w > a.w ? r : a, list[0]); };
+  const when = r => (r.day === now.slice(0, 10) ? '' : dayName(r.day, {weekday: 'long'}) + ' ') + 'vers ' + r.h + ' h';
+  const tops = ms.map(m => [m, best(m)]).filter(x => x[1]), where = (spot.long || spot.name) + ' : ';
+  pop(names(ms) + (ms.length > 1 ? ' : nouvelles prévisions' : ' : nouvelle prévision'), !tops.length ? 'Nouvelles prévisions reçues.' : tops.length === 1 ? `${where}jusqu'à ${n(tops[0][1].w)} nœuds ${when(tops[0][1])}, vent ${du(tops[0][1].d)}.` : where + tops.map(([m, r]) => `${MODELS[m].name} ${n(r.w)} nœuds ${when(r)}`).join(', ') + '.');
 };
 bell.onclick = async () => {
   $('bellmsg').textContent = '';
   if (bellOn) bellOn = false;
   else {
     const p = await Notification.requestPermission(); bellOn = p === 'granted';
-    if (bellOn) pop('Notifications activées', 'Tu seras prévenu à chaque mise à jour du modèle affiché, tant que cette page reste ouverte.');
+    if (bellOn) pop('Notifications activées', 'Tu seras prévenu dès qu\'un modèle est mis à jour, tant que cette page reste ouverte.');
     else $('bellmsg').textContent = p === 'denied' ? "Le navigateur bloque les notifications de ce site. Autorise-les avec l'icône à gauche de l'adresse, puis réessaie." : '';
   }
   try { localStorage.setItem('vent-lacs:notif', bellOn ? '1' : '0'); } catch (e) {} showBell();
