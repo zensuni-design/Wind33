@@ -119,13 +119,31 @@ const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + SPOTS.map(s => 
 // Autres modèles au choix. Leur maille (2 à 13 km) est trop large pour les spots : deux voisins y tombent
 // sur de la mer ou de la forêt au hasard. On prend donc un seul point par lac, au milieu.
 const MODELS = {
-  arome: {name: 'AROME', about: 'Météo-France, le plus fin'},
+  arome: {name: 'AROME'},
   harmonie: {name: 'HARMONIE', about: 'danois', km: 2, id: 'dmi_harmonie_arome_europe', meta: 'dmi_harmonie_arome_europe'},
   gfs: {name: 'GFS', about: 'américain', km: 13, id: 'gfs_seamless', meta: 'ncep_gfs013'},
   icon: {name: 'ICON', about: 'allemand', km: 7, id: 'icon_eu', meta: 'dwd_icon_eu'},
   ecmwf: {name: 'ECMWF', about: 'européen', km: 9, id: 'ecmwf_ifs', meta: 'ecmwf_ifs'},
-  arpege: {name: 'ARPEGE', about: 'Météo-France, Europe', km: 11, id: 'meteofrance_arpege_europe', meta: 'meteofrance_arpege_europe'}
+  arpege: {name: 'ARPEGE', about: 'Météo-France pour l\'Europe', km: 11, id: 'meteofrance_arpege_europe', meta: 'meteofrance_arpege_europe'}
 };
+// Délai habituel (en heures) entre l'heure d'un calcul et sa publication, pour les calculs de 0 h, 3 h (ou 6 h), etc. UTC.
+// Médianes relevées sur 9 jours (13-22 décembre 2026) dans les fichiers publics d'Open-Meteo.
+const DELAYS = {
+  arome: [2.9, 2.8, 5.2, 4.27, 4.1, 3.9, 5.3, 4.4],
+  harmonie: [2.75, 2.95, 2.9, 2.85, 2.75, 2.75, 2.75, 2.95],
+  gfs: [5.45, 5.4, 5.45, 5.45],
+  icon: [4, 2.9, 3.5, 2.9, 4.1, 2.95, 3.6, 2.85],
+  ecmwf: [6.6, 6.15, 6.65, 6.1],
+  arpege: [4, 4.45, 3.9, 4.45]
+};
+// Heure prévue de la prochaine publication : après le calcul donné, ou à défaut la première encore à venir.
+const nextOf = (m, run) => {
+  const D = DELAYS[m], step = 24 / D.length * 36e5, due = t => t + D[Math.round(t % 864e5 / step) % D.length] * 36e5;
+  if (run) return due(run + step);
+  const now = Date.now(); let best = Infinity; for (let t = Math.floor(now / step) * step - 12 * 36e5; t <= now + 12 * 36e5; t += step) if (due(t) > now) best = Math.min(best, due(t));
+  return best;
+};
+const label = m => MODELS[m].name + ' ' + (MODELS[m].km || 1.3).toLocaleString('fr-FR') + ' km';
 const MIDS = LAKES.map(l => SPOTS.find(s => s.id === l.mid));
 const apiOf = m => !MODELS[m].id ? API : 'https://api.open-meteo.com/v1/forecast?latitude=' + MIDS.map(s => s.lat) + '&longitude=' + MIDS.map(s => s.lon) + '&models=' + MODELS[m].id +
   '&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
@@ -382,7 +400,7 @@ const draw = () => {
   $('legend').innerHTML += '<br>Lignes fines : cap au travers, à 90° du vent';
   if (!data) { drawMap(() => null); return; }
   $('model').value = wanted;
-  $('about').textContent = unavailable ? `${unavailable} ne répond pas pour le moment. Prévisions ${MODELS[model].name} affichées.` : wanted !== model ? `Chargement de ${MODELS[wanted].name}…` : MODELS[model].id ? `Maille de ${MODELS[model].km} km, moins fine qu'AROME : même vent pour tout le lac.` : '';
+  $('about').textContent = unavailable ? `${unavailable} ne répond pas pour le moment. Prévisions ${MODELS[model].name} affichées.` : wanted !== model ? `Chargement de ${MODELS[wanted].name}…` : MODELS[model].id ? `Modèle ${MODELS[model].about}, moins fin qu'AROME : même vent pour tout le lac.` : '';
   const nk = key(Date.now()), all = rows(spot).filter(r => r.k >= nk), days = [...new Set(all.map(r => r.day))].slice(0, 3), today = nk.slice(0, 10), tom = key(Date.now() + 864e5).slice(0, 10);
   if (!days.includes(day)) { day = days[0] || null; sel = null; }
   const list = all.filter(r => r.day === day);
@@ -402,8 +420,12 @@ const draw = () => {
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
   $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li${r.far ? ' class="far"' : ''}><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. ${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
   // Heure du calcul (run) du modèle affiché, puis heure de chargement par l'appli.
-  const run = data.runs && data.runs[cur && cur.far ? 1 : 0], hm = t => local(t, {hour: 'numeric', minute: '2-digit', hourCycle: 'h23'}).replace(/^0?(\d+):(\d+)$/, (_, h, m) => h + '\u00a0h' + (m === '00' ? '' : '\u00a0' + m)), full = t => (key(t).slice(0, 10) === today ? '' : dayName(key(t).slice(0, 10), {weekday: 'long'}) + ' ') + 'à\u00a0' + hm(t);
+  const run = data.runs && data.runs[cur && cur.far ? 1 : 0], about5 = t => Math.round(t / 3e5) * 3e5, hm = t => local(t, {hour: 'numeric', minute: '2-digit', hourCycle: 'h23'}).replace(/^0?(\d+):(\d+)$/, (_, h, m) => h + '\u00a0h' + (m === '00' ? '' : '\u00a0' + m)), full = t => (key(t).slice(0, 10) === today ? '' : dayName(key(t).slice(0, 10), {weekday: 'long'}) + ' ') + 'à\u00a0' + hm(t);
   $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${'Modèle ' + (cur && cur.far ? 'ECMWF' : MODELS[model].name)}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
+  // Prochaine publication prévue. Une fois l'heure passée : soit l'appli n'a pas encore regardé, soit le modèle est en retard.
+  const due = run ? nextOf(cur && cur.far ? 'ecmwf' : model, run[0]) : null;
+  if (due) $('status').innerHTML += '<br>' + (Date.now() < due + 6e5 ? 'Prochaine mise à jour vers ' + full(about5(due)).replace(/à\u00a0/, '') : data.at < due + 6e5 ? 'Nouvelle version sans doute disponible : actualise' : 'Mise à jour en retard, attendue vers ' + full(about5(due)).replace(/à\u00a0/, '')) + '.';
+  document.querySelectorAll('#model option').forEach(o => { const t = label(o.value) + ', màj vers ' + hm(about5(nextOf(o.value))); if (o.textContent !== t) o.textContent = t; });
 };
 
 const get = async u => { const r = await fetch(u, {signal: AbortSignal.timeout(12000), cache: 'no-cache'}); if (!r.ok) throw Error(r.status); return r.json(); };
@@ -466,7 +488,7 @@ try { if (localStorage.getItem('vent-lacs:carte') === 'clapot') layer = 'clapot'
 const snap = JSON.parse($('snap').textContent); if (snap) { data = store.arome = snap.data; alerts = snap.alerts; }
 try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { if (c.data && (!data || c.data.at > data.at)) data = c.data; if (data) store.arome = data; for (const m in c.others || {}) if (MODELS[m]?.id && c.others[m]) store[m] = c.others[m]; newer(c.alerts); } spot = SPOTS.find(s => s.id === localStorage.getItem(KEY + ':spot')) || spot; lake = spot.lake; } catch (e) {}
 try { const m = localStorage.getItem('vent-lacs:modele'); if (Object.hasOwn(MODELS, m)) wanted = m; if (store[wanted]) { model = wanted; data = store[model]; } } catch (e) {}
-$('model').innerHTML = Object.entries(MODELS).map(([k, m]) => `<option value="${k}">${m.name} (${m.about}${m.km ? ', ' + m.km + ' km' : ''})</option>`).join(''); $('model').value = wanted;
+$('model').innerHTML = Object.keys(MODELS).map(k => `<option value="${k}">${label(k)}</option>`).join(''); $('model').value = wanted;
 $('model').onchange = async e => {
   wanted = e.target.value; unavailable = ''; failed = false; try { localStorage.setItem('vent-lacs:modele', wanted); } catch (x) {}
   const c = store[wanted]; if (c) { model = wanted; data = c; } draw();
