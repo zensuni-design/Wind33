@@ -17,6 +17,7 @@ body{margin:0;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://
 button{font:600 17px/1.15 Barlow,system-ui,sans-serif;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--hot);outline-offset:-1px}
 #alert{font-weight:600}#alert a{display:block;padding-block:12px;color:inherit}
+#alert{position:relative}#alert:has(#hide) a{padding-right:60px}#hide{position:absolute;right:0;top:0;width:52px;height:48px;display:grid;place-items:center}#unhide{color:var(--ink);font-size:15px;text-decoration:underline;margin-bottom:6px}#unhide[hidden]{display:none}
 #alert.n1{background:var(--line);font-weight:500;font-size:15px}#alert.n2{background:#332a00;color:#ffd93b}#alert.n3{background:#ff9a2e;color:#241200}#alert.n4{background:#c4161c;color:#fff}
 header{background:var(--sea);color:#fff}
 #lakes{display:flex;gap:8px;padding-block:10px}
@@ -82,7 +83,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <div id="days" role="group" aria-label="Jour"></div><ul id="info"></ul>
 <div class="head"><span>Heure</span><span class="hv">vent en nœuds</span><span>vient du</span></div><ol id="hours"></ol>
 <button id="install" hidden>Installer l'appli</button><p id="how" role="status" hidden></p></main>
-<footer class="in"><details><summary>Explications et sources</summary><p>Vent moyen et rafales en nœuds (nds). 1 nœud = 1,85 km/h. Couleur des chiffres : gris jusqu'à 6 nœuds, bleu de 7 à 10, vert de 11 à 15 (vent idéal, autour de 13), jaune de 16 à 20, orange de 21 à 26, rouge à partir de 27. Les rafales sont en gris, car leur prévision est moins fiable. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
+<footer class="in"><details><summary>Explications et sources</summary><button id="unhide" hidden>Réafficher la vigilance cachée</button><p>Vent moyen et rafales en nœuds (nds). 1 nœud = 1,85 km/h. Couleur des chiffres : gris jusqu'à 6 nœuds, bleu de 7 à 10, vert de 11 à 15 (vent idéal, autour de 13), jaune de 16 à 20, orange de 21 à 26, rouge à partir de 27. Les rafales sont en gris, car leur prévision est moins fiable. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
 <p>Zones mauves : estimées d'après la hauteur des arbres sur les berges et le sens du vent. L'abri est fort sur 500 m environ, puis s'estompe jusque vers 1 km. Les chiffres des spots n'en tiennent pas compte.</p>
 <p>Clapot : estimé d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch), l'abri des arbres et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Derrière une rive, une pointe ou une île, les vagues repartent de zéro. Formule du Shore Protection Manual, sans les hauts-fonds.</p>
 <p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
@@ -170,18 +171,28 @@ const crowd = d => {
   return {busy: out.length > 0, text: out.length ? 'Affluence possible : ' + out.map((s, i) => i ? s[0].toLowerCase() + s.slice(1) : s[0].toLowerCase() + s.slice(1)).join(', ') : d >= last ? 'Dates de vacances inconnues pour ce jour' : 'Ni vacances scolaires, ni jour férié'};
 };
 
+// Alertes cachées avec la croix : {nom: [niveau, fin]}. Une alerte revient si son niveau monte ou si elle
+// est prolongée de plus de 6 h ; un autre phénomène s'affiche toujours.
+let hidden = {}; try { hidden = JSON.parse(localStorage.getItem('vent-lacs:alertes')) || {}; } catch (e) {}
+const saveHidden = () => { try { localStorage.setItem('vent-lacs:alertes', JSON.stringify(hidden)); } catch (e) {} };
+const isHidden = a => { const h = hidden[a.name]; return !!h && a.level <= h[0] && Date.parse(a.to) <= h[1] + 6 * 36e5; };
+let shown = [];
 const drawAlert = () => {
   const el = $('alert'), now = Date.now(), link = t => `<a class="in" href="https://vigilance.meteofrance.fr/fr/gironde">${t}</a>`;
+  shown = []; $('unhide').hidden = true;
   if (!alerts || now - Date.parse(alerts.checked) > 4 * 36e5) { el.className = 'n1'; el.innerHTML = link('Alertes météo non vérifiées. Voir la vigilance Météo-France'); return; }
-  const on = alerts.alerts.filter(a => Date.parse(a.to) > now && a.level > 1).sort((a, b) => b.level - a.level || (a.from < b.from ? -1 : 1));
+  const all = alerts.alerts.filter(a => Date.parse(a.to) > now && a.level > 1).sort((a, b) => b.level - a.level || (a.from < b.from ? -1 : 1)), on = shown = all.filter(a => !isHidden(a));
+  $('unhide').hidden = on.length === all.length;
   if (!on.length) { el.className = ''; el.innerHTML = ''; return; }
   const today = key(now).slice(0, 10), when = (s, end) => {
     const t = Date.parse(s), mid = local(t, {hour:'numeric', minute:'numeric', hourCycle:'h23'}).startsWith('00') && end;
     const k = key(mid ? t - 6e4 : t), h = mid ? 'minuit' : +k.slice(11) + ' h';
     return (k.slice(0, 10) === today ? '' : dayName(k.slice(0, 10), {weekday:'long'}) + ' ') + h; };
   el.className = 'n' + on[0].level;
-  el.innerHTML = link(on.map(a => `Vigilance ${['', '', 'jaune', 'orange', 'rouge'][a.level]} ${esc(a.name)}, ${Date.parse(a.from) > now ? 'de ' + when(a.from) + ' à ' : "jusqu'à "}${when(a.to, 1)}`).join('<br>'));
+  el.innerHTML = link(on.map(a => `Vigilance ${['', '', 'jaune', 'orange', 'rouge'][a.level]} ${esc(a.name)}, ${Date.parse(a.from) > now ? 'de ' + when(a.from) + ' à ' : "jusqu'à "}${when(a.to, 1)}`).join('<br>')) + '<button id="hide" aria-label="Cacher cette vigilance" title="Cacher"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>';
 };
+$('alert').addEventListener('click', e => { if (!e.target.closest('#hide')) return; shown.forEach(a => { hidden[a.name] = [a.level, Date.parse(a.to)]; }); saveHidden(); drawAlert(); });
+$('unhide').addEventListener('click', () => { hidden = {}; saveHidden(); drawAlert(); $('hide')?.focus(); });
 
 // Zones abritées. Part du vent libre qui reste selon la distance (m) derrière des arbres de 17 m ou moins ;
 // les distances s'allongent en proportion pour des arbres plus hauts. Réduction d'après University of Nebraska
