@@ -82,12 +82,13 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 #compare button{padding:4px 0;border-radius:6px;font:500 12px/1.2 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--soft);text-align:center}#compare b{display:block;font-size:17px;line-height:1.2}#compare [aria-pressed=true]{background:var(--pick);color:var(--ink)}
 #hours .past button:not([aria-pressed=true])>*{opacity:.5}
 .g0{color:#7ee0a1}.g1{color:#ffab57}.g2{color:#ff7b7b}.g0,.g1,.g2{font-weight:600}#map button small{opacity:1;color:var(--soft)}#map [aria-pressed=true] small{color:inherit}
+#fetch{font-size:15px!important;color:#9fc4ff}#fetch:empty{display:none}.h small{display:block;font-size:11px;font-weight:500;line-height:1.1;color:#9fc4ff;white-space:nowrap}.h small svg{width:11px}
 </style></head><body>
 <div id="alert" role="status"></div>
 <header><div class="in" id="lakes" role="group" aria-label="Lac"></div></header>
 <div id="map"></div>
 <div id="sep" role="separator" aria-orientation="vertical" aria-label="Taille de la carte" aria-valuemin="0" aria-valuemax="100" tabindex="0" title="Glisser pour agrandir ou réduire la carte. Double-clic : taille d'origine."></div>
-<div id="side"><main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Vent</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><div id="next"><svg id="ring" viewBox="0 0 36 36" width="26" height="26" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="arc" cx="18" cy="18" r="15" pathLength="100"/></svg><p><span id="count"></span><span id="fresh" role="status"></span></p><button id="bell" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span></span></button></div><p id="bellmsg" role="status"></p><label id="pickm">Modèle <select id="model"></select></label><p id="about" role="status"></p><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="from"></p><p id="sky"></p><p id="gust"></p></div></section>
+<div id="side"><main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Vent</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><div id="next"><svg id="ring" viewBox="0 0 36 36" width="26" height="26" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="arc" cx="18" cy="18" r="15" pathLength="100"/></svg><p><span id="count"></span><span id="fresh" role="status"></span></p><button id="bell" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span></span></button></div><p id="bellmsg" role="status"></p><label id="pickm">Modèle <select id="model"></select></label><p id="about" role="status"></p><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="from"></p><p id="sky"></p><p id="gust"></p><p id="fetch"></p></div></section>
 <div id="compare" hidden></div>
 <div id="days" role="group" aria-label="Jour"></div><ul id="info"></ul>
 <div class="head"><span>Heure</span><span class="hv">vent en nœuds</span><span>vient du</span></div><ol id="hours"></ol>
@@ -96,6 +97,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <p>Zones mauves : estimées d'après la hauteur des arbres sur les berges et le sens du vent. L'abri est fort sur 500 m environ, puis s'estompe jusque vers 1 km. Les chiffres des spots n'en tiennent pas compte.</p>
 <p>Clapot : estimé d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch), l'abri des arbres et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Derrière une rive, une pointe ou une île, les vagues repartent de zéro. Formule du Shore Protection Manual, sans les hauts-fonds.</p>
 <p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
+<p>Fetch long : signalé quand le vent traverse plus de 4,5 km de lac avant d'arriver au spot. Plus cette distance est grande, plus le clapot a de place pour se former.</p>
 <p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour. Au choix aussi : HARMONIE (DMI), GFS (NOAA), ICON (DWD), ECMWF et ARPEGE (Météo-France), pris au milieu de chaque lac. Le tout via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer></div>
 <script type="application/json" id="snap">null</script>
 <script>{
@@ -293,6 +295,20 @@ const fetchGrid = (i, d) => {
 const waveH = (kt, F, prof) => { const U = kt * .5144, g = 9.81; if (U < .5 || F <= 0) return 0; const A = Math.tanh(.53 * (g * prof / U ** 2) ** .75); return .283 * U ** 2 / g * A * Math.tanh(.0125 * (g * F / U ** 2) ** .42 / A); };
 const chopAt = (i, wind, lat, lon) => { if (!wind) return null; const T = TREES[i], G = fetchGrid(i, wind.d), q = Math.floor((lon - T.x0) / (T.x1 - T.x0) * T.w / CELL), r = Math.floor((T.y1 - lat) / (T.y1 - T.y0) * T.h / CELL); return q < 0 || r < 0 || q >= G.w || r >= G.h || !G.W[r * G.w + q] ? null : waveH(wind.w, G.F[r * G.w + q], LAKES[i].depth); };
 const chopImage = (i, wind) => { const G = fetchGrid(i, wind.d); return paint(G.w, G.h, k => G.W[k], k => Math.min(215, (waveH(wind.w, G.F[k], LAKES[i].depth) / .4) ** 1.5 * 215), [127, 214, 230]); };
+// Distance d'eau (km) que le vent traverse en ligne droite avant d'arriver au spot, sans compter l'abri des arbres.
+// Moyenne sur les mêmes directions proches que le clapot (RAYS, ±14°) : la direction du vent n'est pas prévue au degré près.
+const LONG = 4.5, kmCache = {};
+const fetchKm = (s, d) => {
+  const id = s.id + ':' + n(d); if (id in kmCache) return kmCache[id];
+  const T = TREES[s.lake], M = waterMask(s.lake), wet = (x, y) => x >= 0 && y >= 0 && x < T.w && y < T.h && M[y * T.w + x], cx = (s.lon - T.x0) / (T.x1 - T.x0) * T.w - .5, cy = (T.y1 - s.lat) / (T.y1 - T.y0) * T.h - .5;
+  // Départ : la maille d'eau la plus proche du spot.
+  let x0 = 0, y0 = 0, best = Infinity; for (let y = Math.floor(cy) - 12; y <= cy + 13; y++) for (let x = Math.floor(cx) - 12; x <= cx + 13; x++) { const e = Math.hypot(x - cx, y - cy); if (e < best && wet(x, y)) { best = e; x0 = x; y0 = y; } }
+  if (best === Infinity) return kmCache[id] = 0;
+  let sum = 0; for (const [o, w] of RAYS) { const p = w / 9; const a = (d + o) * Math.PI / 180; let t = 0; while (wet(Math.round(x0 + Math.sin(a) * t), Math.round(y0 - Math.cos(a) * t))) t++; sum += p * t * .04; }
+  return kmCache[id] = sum;
+};
+const km1 = k => k.toLocaleString('fr-FR', {maximumFractionDigits: 1, minimumFractionDigits: 1}) + '\u00a0km';
+const WAVE = '<svg viewBox="0 0 16 8" width="14" height="7" aria-hidden="true"><path d="M1 5q1.750-4 3.500 0t3.500 0 3.500 0 3.500 0" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/></svg>';
 let layer = 'abri', lakeWind = null;
 // Crêtes de vague : plus elles sont grandes, plus le clapot est haut. Elles sont en travers du vent et
 // avancent avec lui. Leur taille est relue à chaque image : elles grossissent en traversant le lac,
@@ -445,6 +461,7 @@ const draw = () => {
   $('wind').innerHTML = cur ? num(cur.w) + '<small>nœuds</small>' : '';
   $('gust').innerHTML = cur ? `Rafales <span class="${gap(cur.w, cur.g)}">${n(cur.g)}</span> nœuds` + (cur.far ? '<br>Moins précis' : '') : '';
   $('from').textContent = cur ? 'Vent ' + du(cur.d) : '';
+  { const f = cur ? fetchKm(spot, cur.d) : 0; $('fetch').innerHTML = f > LONG ? WAVE + ` Fetch long : ${km1(f)} de lac au vent` : ''; }
   $('sky').textContent = cur ? [sky(cur.c)[0], cur.T != null ? n(cur.T) + ' °C' : ''].filter(Boolean).join(', ') : '';
   $('days').innerHTML = days.map(d => `<button data-d="${d}" aria-pressed="${d === day}">${d === today ? "Aujourd'hui" : d === tom ? 'Demain' : dayName(d, {weekday:'long'}).replace(/^./, c => c.toUpperCase())}</button>`).join('');
   if (day) {
@@ -452,7 +469,7 @@ const draw = () => {
     $('info').innerHTML = `<li>Matin <b>${avg(full.filter(r => r.h < 13))}</b>, après-midi <b>${avg(full.filter(r => r.h >= 13))}</b></li><li class="${c.busy ? 'busy' : ''}">${esc(c.text)}</li>`;
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
-  $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li class="${(r.far ? 'far ' : '') + (r.k < nk ? 'past' : '')}"><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. <span class="${gap(r.w, r.g)}">${n(r.g)}</span></em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
+  $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li class="${(r.far ? 'far ' : '') + (r.k < nk ? 'past' : '')}"><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h${fetchKm(spot, r.d) > LONG ? `<small title="Fetch long">${WAVE} ${n(fetchKm(spot, r.d))}\u00a0km</small>` : ''}</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. <span class="${gap(r.w, r.g)}">${n(r.g)}</span></em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
   // Heure du calcul (run) du modèle affiché, puis heure de chargement par l'appli.
   const run = data.runs && data.runs[cur && cur.far ? 1 : 0];
   $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${'Modèle ' + (cur && cur.far ? 'ECMWF' : MODELS[model].name)}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
