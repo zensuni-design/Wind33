@@ -43,7 +43,7 @@ header{background:var(--sea);color:#fff}
 #wind{font:700 84px/1 "Barlow Semi Condensed",Barlow,sans-serif}#wind small{font-size:26px;margin-left:4px}
 .now p{margin:0;font-size:19px;line-height:1.35}.now p b{color:var(--hot)}
 #days{display:flex;gap:8px}
-#days button{flex:1;border-radius:8px;border:2px solid var(--on)}
+#days button{flex:1;padding:0 4px;border-radius:8px;border:2px solid var(--on)}
 #days [aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 #info{margin:14px 0;padding:0;list-style:none}#info li{padding-block:2px}#info .busy{font-weight:700;color:var(--hot)}
 #hours{margin:0;padding:0;list-style:none}#hours li{border-top:1px solid var(--line)}
@@ -54,7 +54,7 @@ header{background:var(--sea);color:#fff}
 .b{position:relative;height:18px}.b i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--gust)}.b i+i{background:var(--bar)}
 .v{text-align:right;white-space:nowrap}.v b{font-size:20px}.v em{font-style:normal;color:var(--hot);font-weight:600}
 .d{display:flex;align-items:center;gap:5px;font-size:15px}.d svg{width:19px;height:19px;flex:none}.w svg{display:block;width:30px;height:30px}
-#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px}#status{margin:0;font-size:15px;color:var(--soft)}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px}#hours .note{padding:9px 0;font-size:15px;color:#ffd08a}#hours .far .b i{opacity:.5}#hours .far .v b{font-weight:500}#status{margin:0;font-size:15px;color:var(--soft)}
 #refresh{flex:none;padding:0 14px;border-radius:8px;border:2px solid var(--on)}#refresh:disabled{opacity:.6;cursor:default}
 #install{width:100%;margin-top:18px;border-radius:8px;background:var(--on);color:#fff;min-height:50px}#install[hidden]{display:none}#how{margin:10px 0 0}
 footer{padding-block:12px 40px;font-size:14px;color:var(--soft)}footer p{margin:0 0 8px}footer a{color:inherit}
@@ -69,7 +69,7 @@ footer{padding-block:12px 40px;font-size:14px;color:var(--soft)}footer p{margin:
 <footer class="in"><p>Vent moyen et rafales en nœuds. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
 <p>Zones mauves : estimées d'après la hauteur des arbres sur les berges et le sens du vent. L'abri est fort sur 500 m environ, puis s'estompe jusque vers 1 km. Les chiffres des spots n'en tiennent pas compte.</p>
 <p>Clapot : hauteur des vagues estimée d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch) et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Formule du Shore Protection Manual. L'abri des arbres et les hauts-fonds n'y sont pas comptés.</p>
-<p>Vent et températures : modèle AROME HD de Météo-France, via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></footer>
+<p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour, via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></footer>
 <script type="application/json" id="snap">null</script>
 <script>{
 // Un point par spot : la maille AROME (environ 1 km) la plus proche que le modèle traite comme de l'eau.
@@ -93,8 +93,8 @@ const TREES = [{"w":147,"h":237,"x0":-1.1559,"y0":44.92699,"x1":-1.08116,"y1":45
 let HOLS = [["Vacances de Noël",'2026-12-19','2027-01-04','ABC'],["Vacances d'Hiver",'2027-02-06','2027-02-22','C'],["Vacances d'Hiver",'2027-02-13','2027-03-01','A'],["Vacances d'Hiver",'2027-02-20','2027-03-08','B'],["Vacances de Printemps",'2027-04-03','2027-04-19','C'],["Vacances de Printemps",'2027-04-10','2027-04-26','A'],["Vacances de Printemps",'2027-04-17','2027-05-03','B'],["Pont de l'Ascension",'2027-05-07','2027-05-08','ABC'],["Vacances d'Été",'2027-07-03','2027-09-02','ABC']];
 
 const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + SPOTS.map(s => s.lat) + '&longitude=' + SPOTS.map(s => s.lon) +
-  '&models=meteofrance_arome_france_hd,meteofrance_seamless&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
-const TZ = 'Europe/Paris', KEY = 'vent-lacs:6', $ = id => document.getElementById(id), n = Math.round;
+  '&models=meteofrance_arome_france_hd,meteofrance_seamless,ecmwf_ifs&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
+const TZ = 'Europe/Paris', KEY = 'vent-lacs:7', $ = id => document.getElementById(id), n = Math.round;
 const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
 const dir = d => DIRS[n(d / 22.5) % 16];
 const WORDS = {N:'nord',S:'sud',E:'est',O:'ouest'};
@@ -123,10 +123,12 @@ let data = null, live = false, alerts = null, lake = 0, spot = SPOTS[0], day = n
 
 // Heures de jour d'un spot : entre le lever et le coucher du soleil.
 const rows = s => {
-  const x = data.spots[SPOTS.indexOf(s)], H = x.hourly, hd = '_meteofrance_arome_france_hd', am = '_meteofrance_seamless';
+  const x = data.spots[SPOTS.indexOf(s)], H = x.hourly, hd = '_meteofrance_arome_france_hd', am = '_meteofrance_seamless', eu = '_ecmwf_ifs';
   const sun = {}; x.daily.time.forEach((d, i) => sun[d] = [x.daily['sunrise' + hd][i], x.daily['sunset' + hd][i]]);
-  return H.time.map((t, i) => ({t, k: t.slice(0, 13), day: t.slice(0, 10), h: +t.slice(11, 13), w: H['wind_speed_10m' + hd][i], g: H['wind_gusts_10m' + hd][i],
-    d: H['wind_direction_10m' + hd][i], c: H['weather_code' + am][i], T: H['temperature_2m' + hd][i]}))
+  // AROME HD s'arrête à 2 jours environ. Au-delà, ECMWF (européen) : le plus proche d'AROME sur ces points
+  // parmi 6 modèles comparés sur 60 jours, à égalité avec UKMO. Ces heures sont marquées far.
+  return H.time.map((t, i) => { const near = ['wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m'].every(v => H[v + hd][i] != null), m = near ? hd : eu;
+    return {t, k: t.slice(0, 13), day: t.slice(0, 10), h: +t.slice(11, 13), far: !near, w: H['wind_speed_10m' + m][i], g: H['wind_gusts_10m' + m][i], d: H['wind_direction_10m' + m][i], c: H['weather_code' + am][i], T: H['temperature_2m' + hd][i] ?? H['temperature_2m' + eu][i]}; })
     .filter(r => r.w != null && r.g != null && r.d != null && r.t >= sun[r.day][0] && r.t <= sun[r.day][1]);
 };
 
@@ -282,7 +284,7 @@ const draw = () => {
   document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === layer));
   $('legend').innerHTML = layer === 'clapot' ? '<i class="c"></i>Plus c\'est clair, plus le clapot est haut (estimation)' : '<i></i>Vent freiné par les arbres (estimation)';
   if (!data) { drawMap(() => null); return; }
-  const nk = key(Date.now()), all = rows(spot).filter(r => r.k >= nk), days = [...new Set(all.map(r => r.day))], today = nk.slice(0, 10), tom = key(Date.now() + 864e5).slice(0, 10);
+  const nk = key(Date.now()), all = rows(spot).filter(r => r.k >= nk), days = [...new Set(all.map(r => r.day))].slice(0, 3), today = nk.slice(0, 10), tom = key(Date.now() + 864e5).slice(0, 10);
   if (!days.includes(day)) { day = days[0] || null; sel = null; }
   const list = all.filter(r => r.day === day);
   if (!list.some(r => r.k === sel)) sel = list.length ? list[0].k : null;
@@ -290,17 +292,17 @@ const draw = () => {
   drawMap(at);
   $('spot').textContent = (spot.long || spot.name) + (cur ? (cur.k === nk ? ', maintenant' : ', ' + (day === today ? '' : day === tom ? 'demain ' : dayName(day, {weekday:'long'}) + ' ') + 'à ' + cur.h + ' h') : '');
   $('wind').innerHTML = cur ? n(cur.w) + '<small>nds</small>' : '';
-  $('gust').innerHTML = cur ? 'Rafales <b>' + n(cur.g) + '</b>' : '';
+  $('gust').innerHTML = cur ? 'Rafales <b>' + n(cur.g) + '</b>' + (cur.far ? ' (moins précis)' : '') : '';
   $('from').textContent = cur ? 'Vent ' + du(cur.d) : '';
   $('sky').textContent = cur ? [sky(cur.c)[0], cur.T != null ? n(cur.T) + ' °C' : ''].filter(Boolean).join(', ') : '';
   { const h = lakeWind ? chopAt(lake, lakeWind, spot.lat, spot.lon) : null; $('chop').textContent = h == null ? '' : 'Clapot ' + cm(h); }
-  $('days').innerHTML = days.map(d => `<button data-d="${d}" aria-pressed="${d === day}">${d === today ? "Aujourd'hui" : d === tom ? 'Demain' : dayName(d, {weekday:'long'})}</button>`).join('');
+  $('days').innerHTML = days.map(d => `<button data-d="${d}" aria-pressed="${d === day}">${d === today ? "Aujourd'hui" : d === tom ? 'Demain' : dayName(d, {weekday:'long'}).replace(/^./, c => c.toUpperCase())}</button>`).join('');
   if (day) {
     const full = cache.get(spot).filter(r => r.day === day && r.T != null), avg = a => a.length ? n(a.reduce((s, r) => s + r.T, 0) / a.length) + ' °C' : '–', c = crowd(day);
     $('info').innerHTML = `<li>Matin <b>${avg(full.filter(r => r.h < 13))}</b>, après-midi <b>${avg(full.filter(r => r.h >= 13))}</b></li><li class="${c.busy ? 'busy' : ''}">${esc(c.text)}</li>`;
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
-  $('hours').innerHTML = list.map(r => `<li><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b>${n(r.w)}</b> / <em>${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
+  $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li${r.far ? ' class="far"' : ''}><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b>${n(r.w)}</b> / <em>${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
   $('status').textContent = (live ? 'À jour, ' : failed ? 'Échec de la mise à jour. Prévisions de ' : 'Prévisions de ') + local(data.at, {weekday:'long', hour:'numeric', minute:'2-digit'}) + '.';
 };
 
