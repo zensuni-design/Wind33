@@ -81,6 +81,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 #compare{margin:-2px 0 14px}#compare[hidden]{display:none}#compare p{margin:0 0 4px;font-size:13px;color:var(--soft)}#compare div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 #compare button{padding:4px 0;border-radius:6px;font:500 12px/1.2 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--soft);text-align:center}#compare b{display:block;font-size:17px;line-height:1.2}#compare [aria-pressed=true]{background:var(--pick);color:var(--ink)}
 #hours .past button:not([aria-pressed=true])>*{opacity:.5}
+.g0{color:#7ee0a1}.g1{color:#ffab57}.g2{color:#ff7b7b}.g0,.g1,.g2{font-weight:600}#map button small{opacity:1;color:var(--soft)}#map [aria-pressed=true] small{color:inherit}
 </style></head><body>
 <div id="alert" role="status"></div>
 <header><div class="in" id="lakes" role="group" aria-label="Lac"></div></header>
@@ -91,7 +92,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <div id="days" role="group" aria-label="Jour"></div><ul id="info"></ul>
 <div class="head"><span>Heure</span><span class="hv">vent en nœuds</span><span>vient du</span></div><ol id="hours"></ol>
 <button id="install" hidden>Installer l'appli</button><p id="how" role="status" hidden></p></main>
-<footer class="in"><details><summary>Explications et sources</summary><button id="unhide" hidden>Réafficher la vigilance cachée</button><p>Vent moyen et rafales en nœuds (nds). 1 nœud = 1,85 km/h. Couleur des chiffres : gris jusqu'à 6 nœuds, bleu de 7 à 10, vert de 11 à 15 (vent idéal, autour de 13), jaune de 16 à 20, orange de 21 à 26, rouge à partir de 27. Les rafales sont en gris, car leur prévision est moins fiable. Les heures passées restent visibles jusqu'à minuit, avec les valeurs annoncées avant si l'appli les avait chargées sur cet appareil. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
+<footer class="in"><details><summary>Explications et sources</summary><button id="unhide" hidden>Réafficher la vigilance cachée</button><p>Vent moyen et rafales en nœuds (nds). 1 nœud = 1,85 km/h. Couleur des chiffres : gris jusqu'à 6 nœuds, bleu de 7 à 10, vert de 11 à 15 (vent idéal, autour de 13), jaune de 16 à 20, orange de 21 à 26, rouge à partir de 27. Couleur des rafales : vert jusqu'à 3 nœuds de plus que le vent, orange à 4 ou 5, rouge au-delà. Leur prévision est moins fiable. Les heures passées restent visibles jusqu'à minuit, avec les valeurs annoncées avant si l'appli les avait chargées sur cet appareil. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
 <p>Zones mauves : estimées d'après la hauteur des arbres sur les berges et le sens du vent. L'abri est fort sur 500 m environ, puis s'estompe jusque vers 1 km. Les chiffres des spots n'en tiennent pas compte.</p>
 <p>Clapot : estimé d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch), l'abri des arbres et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Derrière une rive, une pointe ou une île, les vagues repartent de zéro. Formule du Shore Protection Manual, sans les hauts-fonds.</p>
 <p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
@@ -156,6 +157,8 @@ const apiOf = m => !MODELS[m].id ? API : 'https://api.open-meteo.com/v1/forecast
 const TZ = 'Europe/Paris', KEY = 'vent-lacs:7', $ = id => document.getElementById(id), n = Math.round;
 // Couleur et épaisseur du texte selon la force du vent, en nœuds. Le vert (11 à 15) est centré sur le vent idéal, 13 nœuds.
 const force = v => 'f' + [7, 11, 16, 21, 27].filter(x => n(v) >= x).length;
+// Rafales : couleur selon l'écart avec le vent moyen, en nœuds affichés. Rouge au-delà de 5.
+const gap = (w, g) => { const e = n(g) - n(w); return e > 5 ? 'g2' : e > 3 ? 'g1' : 'g0'; };
 const num = v => `<span class="${force(v)}">${n(v)}</span>`;
 const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
 const dir = d => DIRS[n(d / 22.5) % 16];
@@ -371,7 +374,7 @@ const drawMap = at => {
     (dark ? `<svg aria-hidden="true"><clipPath id="lac"><path clip-rule="evenodd" d="${water}"/></clipPath><g class="geo"><g clip-path="url(#lac)"><image id="shade" href="${dark}" x="${kmX(T.x0)}" y="${kmY(T.y1)}" width="${kmX(T.x1) - kmX(T.x0)}" height="${kmY(T.y0) - kmY(T.y1)}" preserveAspectRatio="none"/></g></g></svg>` : '') +
     (layer === 'clapot' ? '<canvas id="crest" aria-hidden="true"></canvas>' : '') +
     mine.map(s => { const c = at(s); return c ? `<div class="pin${s === spot ? ' on' : ''}" data-p="${s.id}" style="--t:${(12 / Math.max(c.w, 1)).toFixed(2)}s">${arrow(cur ? cur.d : c.d)}</div>` : ''; }).join('') + '<div id="nord" aria-hidden="true">▲<br>N</div>' +
-    mine.map(s => { const c = at(s); return `<button data-s="${s.id}" aria-pressed="${s === spot}">${s.name}<b>${c ? num(c.w) + ' nds <small>raf. ' + n(c.g) + '</small>' : '–'}</b></button>`; }).join('') +
+    mine.map(s => { const c = at(s); return `<button data-s="${s.id}" aria-pressed="${s === spot}">${s.name}<b>${c ? num(c.w) + ` nds <small>raf. <span class="${gap(c.w, c.g)}">${n(c.g)}</span></small>` : '–'}</b></button>`; }).join('') +
     '<div id="zoom"><button id="zin" data-z="1.6" aria-label="Zoomer">+</button><button id="zout" data-z="0.625" aria-label="Dézoomer">−</button></div>';
   drawPhotos();
 };
@@ -440,7 +443,7 @@ const draw = () => {
   drawMap(at);
   $('spot').textContent = (spot.long || spot.name) + (cur ? (cur.k === nk ? ', maintenant' : ', ' + (day === today ? '' : day === tom ? 'demain ' : dayName(day, {weekday:'long'}) + ' ') + 'à ' + cur.h + ' h' + (cur.k < nk ? ', passé' : '')) : '');
   $('wind').innerHTML = cur ? num(cur.w) + '<small>nœuds</small>' : '';
-  $('gust').innerHTML = cur ? 'Rafales ' + n(cur.g) + ' nœuds' + (cur.far ? '<br>Moins précis' : '') : '';
+  $('gust').innerHTML = cur ? `Rafales <span class="${gap(cur.w, cur.g)}">${n(cur.g)}</span> nœuds` + (cur.far ? '<br>Moins précis' : '') : '';
   $('from').textContent = cur ? 'Vent ' + du(cur.d) : '';
   $('sky').textContent = cur ? [sky(cur.c)[0], cur.T != null ? n(cur.T) + ' °C' : ''].filter(Boolean).join(', ') : '';
   $('days').innerHTML = days.map(d => `<button data-d="${d}" aria-pressed="${d === day}">${d === today ? "Aujourd'hui" : d === tom ? 'Demain' : dayName(d, {weekday:'long'}).replace(/^./, c => c.toUpperCase())}</button>`).join('');
@@ -449,7 +452,7 @@ const draw = () => {
     $('info').innerHTML = `<li>Matin <b>${avg(full.filter(r => r.h < 13))}</b>, après-midi <b>${avg(full.filter(r => r.h >= 13))}</b></li><li class="${c.busy ? 'busy' : ''}">${esc(c.text)}</li>`;
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
-  $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li class="${(r.far ? 'far ' : '') + (r.k < nk ? 'past' : '')}"><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. ${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
+  $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li class="${(r.far ? 'far ' : '') + (r.k < nk ? 'past' : '')}"><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. <span class="${gap(r.w, r.g)}">${n(r.g)}</span></em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
   // Heure du calcul (run) du modèle affiché, puis heure de chargement par l'appli.
   const run = data.runs && data.runs[cur && cur.far ? 1 : 0];
   $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${'Modèle ' + (cur && cur.far ? 'ECMWF' : MODELS[model].name)}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
@@ -494,11 +497,11 @@ const loadOthers = async (ms = Object.keys(MODELS)) => {
   lastOthers = Date.now(); ms = ms.filter(m => m !== model); const list = ms.filter(m => MODELS[m].id), done = (m, spots) => { if (m === model) return;
     const runs = metasOf(m).map(q => known[q] || null); store[m] = {spots: keepPast(store[m], spots), at: Date.now(), ...(runs[0] && {runs})}; };
   await Promise.all([
-    list.length && get(apiOf(list[0]).replace('models=' + MODELS[list[0]].id, 'models=' + list.map(m => MODELS[m].id))).then(f => { if (!Array.isArray(f) || f.length !== MIDS.length) return;
+    list.length && again(apiOf(list[0]).replace('models=' + MODELS[list[0]].id, 'models=' + list.map(m => MODELS[m].id))).then(f => { if (!Array.isArray(f) || f.length !== MIDS.length) return;
       // Avec plusieurs modèles, chaque nom de colonne finit par celui du modèle.
       for (const m of list) { const id = list.length > 1 ? '_' + MODELS[m].id : '', cut = o => Object.fromEntries(Object.entries(o).filter(([k]) => k === 'time' || k.endsWith(id)).map(([k, v]) => [id ? k.replace(id, '') : k, v]));
         if (f.every(x => x.hourly['wind_speed_10m' + id])) done(m, f.map(x => ({hourly: cut(x.hourly), daily: cut(x.daily)}))); } }),
-    ms.includes('arome') && get(API).then(f => { if (Array.isArray(f) && f.length === SPOTS.length) done('arome', f.map(x => ({hourly: x.hourly, daily: x.daily}))); })
+    ms.includes('arome') && again(API).then(f => { if (Array.isArray(f) && f.length === SPOTS.length) done('arome', f.map(x => ({hourly: x.hourly, daily: x.daily}))); })
   ].map(p => Promise.resolve(p).catch(() => {}))); save(); redraw();
 };
 const drawCompare = () => {
@@ -595,7 +598,7 @@ const watch = async () => {
     const t = Date.now(); if (all.some(m => isNew(m) && t < runKnown(m)[1] + SETTLE && t > runKnown(m)[1] + SETTLE - 5 * 60e3)) return;
     const old = all.filter(stale), mine = old.includes(model) || model === 'arome' && old.includes('ecmwf'), rest = old.filter(m => m !== model);
     if ((mine || failed) && t - lastTry > 5 * 60e3) { lastTry = t; await loadModel(model); save(); }
-    if (rest.length && Date.now() - lastOthers > 5 * 60e3) await loadOthers(rest);
+    if (rest.length && Date.now() - lastOthers > (rest.some(m => !store[m]) ? 1 : 5) * 60e3) await loadOthers(rest);
     const news = all.filter(m => isNew(m) && !stale(m) && Date.now() >= runKnown(m)[1] + SETTLE);
     if (news.length) { news.forEach(m => { seen[metaOf(m)] = runKnown(m)[0]; }); fresh = {list: news, at: Date.now()}; notify(news); countdown(); }
   } finally { checking = false; }
@@ -604,8 +607,10 @@ setInterval(watch, 20e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) watch(); });
 addEventListener('online', () => { for (const q in asked) delete asked[q]; lastTry = lastOthers = 0; watch(); });
 
-// Notification du navigateur, tant que la page est ouverte. Android n'accepte que celles du service worker.
-const bell = $('bell'), canNotify = 'Notification' in window && location.protocol !== 'file:'; let bellOn = false;
+// Notification du navigateur, tant que la page est ouverte. Le service worker les affiche s'il est actif.
+// Sur téléphone et tablette, le navigateur endort la page : les notifications n'arrivent pas, donc pas de bouton.
+const mobile = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const bell = $('bell'), canNotify = !mobile && 'Notification' in window && location.protocol !== 'file:'; let bellOn = false;
 try { bellOn = canNotify && Notification.permission === 'granted' && localStorage.getItem('vent-lacs:notif') === '1'; } catch (e) {}
 const showBell = () => { bell.hidden = !canNotify; bell.setAttribute('aria-pressed', bellOn); bell.lastElementChild.textContent = bellOn ? 'Notifications activées' : 'Me prévenir'; };
 const pop = async (title, body) => {
