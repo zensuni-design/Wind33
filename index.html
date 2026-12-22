@@ -58,13 +58,14 @@ footer{padding-block:12px 40px;font-size:14px;color:var(--soft)}footer p{margin:
 <p>Vent et températures : modèle AROME HD de Météo-France, via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps.</p></footer>
 <script type="application/json" id="snap">null</script>
 <script>{
-// Un point par spot, au centre de la maille AROME (environ 1 km) située sur l'eau devant lui.
+// Un point par spot : la maille AROME (environ 1 km) la plus proche que le modèle traite comme de l'eau.
+// Au bord, AROME voit souvent de la forêt et sous-estime le vent d'environ 30 %.
 // side : côté où s'affiche l'étiquette sur la carte.
 const SPOTS = [
-  {id: 'moutchic', name: 'Le Moutchic', lake: 0, lat: 45.00, lon: -1.13, side: 'l'},
-  {id: 'grande-escoure', name: 'La Grande Escoure', lake: 0, lat: 44.97, lon: -1.14, side: 'l'},
+  {id: 'moutchic', name: 'Le Moutchic', lake: 0, lat: 44.99, lon: -1.13, side: 'l'},
+  {id: 'grande-escoure', name: 'La Grande Escoure', lake: 0, lat: 44.97, lon: -1.13, side: 'l'},
   {id: 'lacanau-ville', name: 'Lacanau Ville', lake: 0, lat: 44.98, lon: -1.10, side: 'r'},
-  {id: 'piqueyrot', name: 'Piqueyrot', lake: 1, lat: 45.20, lon: -1.11, side: 'l'},
+  {id: 'piqueyrot', name: 'Piqueyrot', lake: 1, lat: 45.19, lon: -1.11, side: 'l'},
   {id: 'bombannes', name: 'Bombannes', lake: 1, lat: 45.09, lon: -1.13, side: 'l'},
   {id: 'maubuisson', name: 'Maubuisson', lake: 1, lat: 45.07, lon: -1.13, side: 'r'}
 ];
@@ -75,7 +76,7 @@ let HOLS = [["Vacances de Noël",'2026-12-19','2027-01-04','ABC'],["Vacances d'H
 
 const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + SPOTS.map(s => s.lat) + '&longitude=' + SPOTS.map(s => s.lon) +
   '&models=meteofrance_arome_france_hd,meteofrance_seamless&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
-const TZ = 'Europe/Paris', KEY = 'vent-lacs:3', $ = id => document.getElementById(id), n = Math.round;
+const TZ = 'Europe/Paris', KEY = 'vent-lacs:4', $ = id => document.getElementById(id), n = Math.round;
 const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
 const dir = d => DIRS[n(d / 22.5) % 16];
 const WORDS = {N:'nord',S:'sud',E:'est',O:'ouest'};
