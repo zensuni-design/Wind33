@@ -30,7 +30,7 @@ header{background:var(--sea);color:#fff}
 #zoom{position:absolute;right:8px;bottom:8px;display:grid;gap:6px}
 #map #zoom button{position:static;transform:none;width:44px;height:44px;padding:0;text-align:center;font-size:24px;line-height:1}#zoom button:disabled{opacity:.45}
 #layers{display:flex;gap:8px;padding-top:10px}#layers button{flex:1;border-radius:8px;background:#ffffff14;font-size:16px}#layers [aria-pressed=true]{background:var(--on)}
-.clapot #flow path{opacity:.16}#crest path{fill:none;stroke:#fff;stroke-linecap:round}
+.clapot #flow path{opacity:.16}#crest{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #legend{margin:0;padding-top:8px;font-size:14px;color:var(--soft)}#legend i{display:inline-block;width:22px;height:12px;border-radius:3px;margin-right:7px;background:linear-gradient(90deg,#a78bda,var(--lake))}#legend i.c{background:linear-gradient(90deg,var(--lake),#7fd6e6)}
 #flow{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
 #flow svg{position:absolute;display:block;will-change:transform;animation:blow linear infinite}
@@ -224,17 +224,30 @@ const chopAt = (i, wind, lat, lon) => { if (!wind) return null; const T = TREES[
 const cm = h => h == null ? '' : h < .05 ? 'moins de 5 cm' : 'environ ' + n(h * 20) * 5 + ' cm';
 const chopImage = (i, wind) => { const G = fetchGrid(i, wind.d); return paint(G.w, G.h, k => G.W[k], k => Math.min(215, (waveH(wind.w, G.F[k], LAKES[i].depth) / .4) ** 1.5 * 215), [127, 214, 230]); };
 let layer = 'abri', lakeWind = null;
-// Crêtes de vague : plus elles sont grandes, plus le clapot est haut. Elles sont en travers du vent.
-const crests = (W, H, k) => {
-  const el = $('crest'); if (!el || !lakeWind) return;
-  const L = LAKES[lake], step = 21 / k, out = ['', '', '', '', ''], a = lakeWind.d * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), x0 = view.x - W / 2 / k, y0 = view.y - H / 2 / k, kx = 111.2 * Math.cos(L.lat * Math.PI / 180);
-  for (let r = Math.floor(y0 / step); r * step < y0 + H / k; r++) for (let q = Math.floor(x0 / step) - 1; q * step < x0 + W / k; q++) {
-    const gx = (q + (r & 1 ? .5 : 0)) * step, gy = r * step, h = chopAt(lake, lakeWind, L.lat - gy / 111.2, L.lon + gx / kx); if (h == null || h < .02) continue;
-    const c = Math.min(4, Math.floor(h / .1)), z = 1.5 + Math.min(h, .4) * 22, px = (gx - x0) * k, py = (gy - y0) * k, P = (u, v) => (px + u * ca - v * sa).toFixed(1) + ' ' + (py + u * sa + v * ca).toFixed(1);
-    out[c] += `M${P(-z, 0)}Q${P(0, z * .9)} ${P(z, 0)}`;
+// Crêtes de vague : plus elles sont grandes, plus le clapot est haut. Elles sont en travers du vent et
+// avancent avec lui. Leur taille est relue à chaque image : elles grossissent en traversant le lac,
+// s'arrêtent sur une rive et repartent petites derrière.
+let travel = 0, rolling = 0;
+const crests = dt => {
+  const el = $('crest'); if (!el || !lakeWind) return false;
+  const L = LAKES[lake], W = el.clientWidth, H = el.clientHeight, k = scale(), dpr = Math.min(2, devicePixelRatio || 1), x = el.getContext('2d');
+  if (el.width !== Math.round(W * dpr) || el.height !== Math.round(H * dpr)) { el.width = Math.round(W * dpr); el.height = Math.round(H * dpr); }
+  travel += dt * (4 + lakeWind.w * 1.5);
+  const a = lakeWind.d * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), kx = 111.2 * Math.cos(L.lat * Math.PI / 180);
+  // (u, v) en pixels depuis le centre du lac : u en travers du vent, v dans le sens du vent.
+  const ox = W / 2 - view.x * k, oy = H / 2 - view.y * k, mx = W / 2 - ox, my = H / 2 - oy, cu = mx * ca + my * sa, cv = my * ca - mx * sa, R = Math.hypot(W, H) / 2 + 12, step = 19;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(dpr * ca, dpr * sa, -dpr * sa, dpr * ca, dpr * ox, dpr * oy); x.strokeStyle = '#fff'; x.lineCap = 'round';
+  for (let j = Math.floor((cv - R - travel) / step); j * step + travel < cv + R; j++) for (let q = Math.floor((cu - R) / step); q * step < cu + R; q++) {
+    const r = Math.abs(Math.sin(j * 127.1 + q * 311.7) * 43758.5) % 1, u = (q + (j & 1 ? .5 : 0) + (r - .5) * .35) * step, v = j * step + travel;
+    const px = u * ca - v * sa, py = u * sa + v * ca; if (px + ox < -12 || px + ox > W + 12 || py + oy < -12 || py + oy > H + 12) continue;
+    const h = chopAt(lake, lakeWind, L.lat - py / k / 111.2, L.lon + px / k / kx); if (h == null || h < .015) continue;
+    // Chaque crête naît et s'efface en 70 px environ, chacune à son moment.
+    const m = Math.min(h, .4), z = 1.5 + m * 22, life = Math.sin(Math.PI * ((travel / 70 + r * 7) % 1));
+    x.globalAlpha = (.55 + m) * life * Math.min(1, (h - .015) / .015); x.lineWidth = .9 + m * 4.5; x.beginPath(); x.moveTo(u - z, v); x.quadraticCurveTo(u, v + z * .9, u + z, v); x.stroke();
   }
-  el.innerHTML = out.map((d, i) => d ? `<path d="${d}" stroke-width="${.9 + i * .45}" opacity="${.6 + i * .08}"/>` : '').join('');
+  return true;
 };
+const roll = () => { if (rolling) return; let last = 0; const tick = t => { rolling = crests(last ? Math.min(.1, (t - last) / 1000) : 0) ? requestAnimationFrame(tick) : 0; last = t; }; rolling = requestAnimationFrame(tick); };
 
 // Vue de la carte : z = zoom, x et y = centre en km par rapport au centre du lac.
 const ZMAX = 5; let view = {z: 1, x: 0, y: 0};
@@ -260,7 +273,7 @@ const place = () => {
   $('map').querySelectorAll('.geo').forEach(g => g.setAttribute('transform', `translate(${W / 2 - view.x * k} ${H / 2 - view.y * k}) scale(${k})`));
   $('map').querySelectorAll('.pin').forEach(p => { const s = SPOTS.find(s => s.id === p.dataset.p); p.style.left = X(s.lon) + 'px'; p.style.top = Y(s.lat) + 'px'; });
   $('map').querySelectorAll('[data-s]').forEach(b => { const s = SPOTS.find(s => s.id === b.dataset.s), x = X(s.lon); b.style.top = Y(s.lat) + (s.dy || 0) + 'px'; if (s.side === 'b') { b.style.top = Y(s.lat) + 46 + 'px'; b.style.left = x - 10 + 'px'; b.style.width = '106px'; b.style.whiteSpace = 'nowrap'; } else if (s.side === 'l') { b.style.right = W - x + 20 + 'px'; b.style.width = (view.z === 1 ? Math.min(104, x - 24) : 104) + 'px'; } else b.style.left = x + 20 + 'px'; });
-  if (layer === 'clapot') crests(W, H, k);
+  if (layer === 'clapot') { crests(0); roll(); }
   $('map').classList.toggle('zoomed', view.z > 1); $('zin').disabled = view.z >= ZMAX; $('zout').disabled = view.z <= 1;
 };
 // Zoome en gardant fixe le point (px, py) de l'écran.
@@ -279,7 +292,7 @@ const drawMap = at => {
   $('map').innerHTML = `<svg role="img" aria-label="Carte du lac, ${cur ? 'vent venant ' + du(cur.d) : 'sans prévision'}"><g class="geo"><path d="${poly(GEO.ocean)}" fill="var(--sea)" class="sea"/>${GEO.lakes.map((p, i) => `<path fill-rule="evenodd" d="${[p, ...GEO.holes[i]].map(poly).join('')}" fill="var(--lake)"/>`).join('')}</g></svg>` +
     flow +
     (dark ? `<svg aria-hidden="true"><clipPath id="lac"><path clip-rule="evenodd" d="${water}"/></clipPath><g class="geo"><g clip-path="url(#lac)"><image id="shade" href="${dark}" x="${kmX(T.x0)}" y="${kmY(T.y1)}" width="${kmX(T.x1) - kmX(T.x0)}" height="${kmY(T.y0) - kmY(T.y1)}" preserveAspectRatio="none"/></g></g></svg>` : '') +
-    (layer === 'clapot' ? '<svg aria-hidden="true"><g id="crest"></g></svg>' : '') +
+    (layer === 'clapot' ? '<canvas id="crest" aria-hidden="true"></canvas>' : '') +
     mine.map(s => { const c = at(s); return c ? `<div class="pin${s === spot ? ' on' : ''}" data-p="${s.id}" style="--t:${(12 / Math.max(c.w, 1)).toFixed(2)}s">${arrow(cur ? cur.d : c.d)}</div>` : ''; }).join('') + '<div id="nord" aria-hidden="true">▲<br>N</div>' +
     mine.map(s => { const c = at(s); return `<button data-s="${s.id}" aria-pressed="${s === spot}">${s.name}<b>${c ? (layer === 'clapot' ? cm(chopAt(lake, lakeWind, s.lat, s.lon)).replace('environ ', '').replace('moins de ', '< ') : num(c.w) + ' nds <small>raf. ' + n(c.g) + '</small>') : '–'}</b></button>`; }).join('') +
     '<div id="zoom"><button id="zin" data-z="1.6" aria-label="Zoomer">+</button><button id="zout" data-z="0.625" aria-label="Dézoomer">−</button></div>';
