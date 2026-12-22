@@ -10,7 +10,7 @@
 <meta name="claude:search" content="Vent heure par heure, de jour, sur huit points des lacs de Lacanau et de Carcans-Hourtin. Une carte animée montre le sens du vent, avec la météo, les températures, la vigilance Météo-France, les vacances scolaires et les jours fériés. Pensée pour le téléphone.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
 <style>
-:root{color-scheme:dark;--sea:#06222c;--lake:#17586d;--land:#0e231d;--on:#1b6f87;--bg:#08161b;--ink:#e9f1f1;--soft:#9db3b8;--bar:#43b4cf;--gust:#a34a35;--hot:#ff8f73;--line:#1c3740;--pick:#13303a}
+:root{color-scheme:dark;--sea:#06222c;--lake:#17586d;--land:#0e231d;--on:#1b6f87;--bg:#08161b;--ink:#e9f1f1;--soft:#9db3b8;--bar:#43b4cf;--gust:#25434e;--hot:#ff8f73;--line:#1c3740;--pick:#13303a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='44'%3E%3Cg fill='none' stroke='%2343b4cf' stroke-opacity='.1'%3E%3Cpath d='M0 11q12-9 24 0t24 0t24 0t24 0'/%3E%3Cpath d='M-12 33q12-9 24 0t24 0t24 0t24 0t24 0'/%3E%3C/g%3E%3C/svg%3E");color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .in{max-width:680px;margin:auto;padding-inline:16px}
@@ -51,12 +51,12 @@ header{background:var(--sea);color:#fff}
 #days [aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 #info{margin:14px 0;padding:0;list-style:none}#info li{padding-block:2px}#info .busy{font-weight:700;color:var(--hot)}
 #hours{margin:0;padding:0;list-style:none}#hours li{border-top:1px solid var(--line)}
-#hours button,.head{width:100%;display:grid;grid-template-columns:42px 30px minmax(0,1fr) 96px 56px;gap:8px;align-items:center;text-align:left}
+#hours button,.head{width:100%;display:grid;grid-template-columns:42px 30px minmax(0,1fr) 104px 56px;gap:8px;align-items:center;text-align:left}
 #hours button{min-height:48px;font-weight:500}#hours [aria-pressed=true]{background:var(--pick);box-shadow:0 0 0 6px var(--pick);border-radius:2px}
 #hours [aria-pressed=true] .h{color:var(--hot);font-weight:700}
 .head .hv{grid-column:2/5;text-align:right}.head{font-size:14px;color:var(--soft);padding-bottom:4px}
 .b{position:relative;height:18px}.b i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--gust)}.b i+i{background:var(--bar)}
-.v{text-align:right;white-space:nowrap}.v b{font-size:20px}.v em{font-style:normal}
+.v{text-align:right;white-space:nowrap}.v b{font-size:20px}.v em{display:inline-block;min-width:44px;font-style:normal;font-size:13px;color:var(--soft)}#gust{font-size:15px;color:var(--soft);}#map button small{font-size:12px;font-weight:500;opacity:.75}
 .d{display:flex;align-items:center;gap:5px;font-size:15px}.d svg{width:19px;height:19px;flex:none}.w svg{display:block;width:30px;height:30px}
 #top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px}#hours .note{padding:9px 0;font-size:15px;color:#ffd08a}#hours .far .b i{opacity:.5}#status{margin:0;font-size:15px;color:var(--soft)}
 #refresh{flex:none;padding:0 14px;border-radius:8px;border:2px solid var(--on)}#refresh:disabled{opacity:.6;cursor:default}
@@ -68,11 +68,11 @@ footer{padding-block:12px 40px;font-size:14px;color:var(--soft)}footer p{margin:
 <div id="alert" role="status"></div>
 <header><div class="in" id="lakes" role="group" aria-label="Lac"></div></header>
 <div id="map"></div>
-<main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Abri des arbres</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="gust"></p><p id="from"></p><p id="sky"></p><p id="chop"></p></div></section>
+<main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Abri des arbres</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="from"></p><p id="sky"></p><p id="chop"></p><p id="gust"></p></div></section>
 <div id="days" role="group" aria-label="Jour"></div><ul id="info"></ul>
-<div class="head"><span>Heure</span><span class="hv">vent / rafales, en nœuds</span><span>vient du</span></div><ol id="hours"></ol>
+<div class="head"><span>Heure</span><span class="hv">vent en nœuds</span><span>vient du</span></div><ol id="hours"></ol>
 <button id="install" hidden>Installer l'appli</button><p id="how" role="status" hidden></p></main>
-<footer class="in"><details><summary>Explications et sources</summary><p>Vent moyen et rafales en nœuds (nds). 1 nœud = 1,85 km/h. Couleur des chiffres : gris jusqu'à 6 nœuds, bleu de 7 à 10, vert de 11 à 16, jaune de 17 à 21, orange de 22 à 27, rouge à partir de 28. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
+<footer class="in"><details><summary>Explications et sources</summary><p>Vent moyen et rafales en nœuds (nds). 1 nœud = 1,85 km/h. Couleur des chiffres : gris jusqu'à 6 nœuds, bleu de 7 à 10, vert de 11 à 15 (vent idéal, autour de 13), jaune de 16 à 20, orange de 21 à 26, rouge à partir de 27. Les rafales sont en gris, car leur prévision est moins fiable. La flèche montre où va le vent. Sur la carte, le sens est celui du spot choisi. La rafale est la plus forte de l'heure qui précède. Matin et après-midi : température moyenne, avant et après 13 h.</p>
 <p>Zones mauves : estimées d'après la hauteur des arbres sur les berges et le sens du vent. L'abri est fort sur 500 m environ, puis s'estompe jusque vers 1 km. Les chiffres des spots n'en tiennent pas compte.</p>
 <p>Clapot : hauteur des vagues estimée d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch), l'abri des arbres et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Derrière une rive, une pointe ou une île, les vagues repartent de zéro. Formule du Shore Protection Manual, sans les hauts-fonds.</p>
 <p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour, via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer>
@@ -101,8 +101,8 @@ let HOLS = [["Vacances de Noël",'2026-12-19','2027-01-04','ABC'],["Vacances d'H
 const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + SPOTS.map(s => s.lat) + '&longitude=' + SPOTS.map(s => s.lon) +
   '&models=meteofrance_arome_france_hd,meteofrance_seamless,ecmwf_ifs&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
 const TZ = 'Europe/Paris', KEY = 'vent-lacs:7', $ = id => document.getElementById(id), n = Math.round;
-// Couleur et épaisseur du texte selon la force du vent, d'après l'échelle de Beaufort (nœuds).
-const force = v => 'f' + [7, 11, 17, 22, 28].filter(x => n(v) >= x).length;
+// Couleur et épaisseur du texte selon la force du vent, en nœuds. Le vert (11 à 15) est centré sur le vent idéal, 13 nœuds.
+const force = v => 'f' + [7, 11, 16, 21, 27].filter(x => n(v) >= x).length;
 const num = v => `<span class="${force(v)}">${n(v)}</span>`;
 const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
 const dir = d => DIRS[n(d / 22.5) % 16];
@@ -266,7 +266,7 @@ const drawMap = at => {
     (dark ? `<svg aria-hidden="true"><clipPath id="lac"><path clip-rule="evenodd" d="${water}"/></clipPath><g class="geo"><g clip-path="url(#lac)"><image id="shade" href="${dark}" x="${kmX(T.x0)}" y="${kmY(T.y1)}" width="${kmX(T.x1) - kmX(T.x0)}" height="${kmY(T.y0) - kmY(T.y1)}" preserveAspectRatio="none"/></g></g></svg>` : '') +
     (layer === 'clapot' ? '<svg aria-hidden="true"><g id="crest"></g></svg>' : '') +
     mine.map(s => { const c = at(s); return c ? `<div class="pin${s === spot ? ' on' : ''}" data-p="${s.id}" style="--t:${(12 / Math.max(c.w, 1)).toFixed(2)}s">${arrow(cur ? cur.d : c.d)}</div>` : ''; }).join('') + '<div id="nord" aria-hidden="true">▲<br>N</div>' +
-    mine.map(s => { const c = at(s); return `<button data-s="${s.id}" aria-pressed="${s === spot}">${s.name}<b>${c ? (layer === 'clapot' ? cm(chopAt(lake, lakeWind, s.lat, s.lon)).replace('environ ', '').replace('moins de ', '< ') : num(c.w) + ' / ' + num(c.g) + ' nds') : '–'}</b></button>`; }).join('') +
+    mine.map(s => { const c = at(s); return `<button data-s="${s.id}" aria-pressed="${s === spot}">${s.name}<b>${c ? (layer === 'clapot' ? cm(chopAt(lake, lakeWind, s.lat, s.lon)).replace('environ ', '').replace('moins de ', '< ') : num(c.w) + ' nds <small>raf. ' + n(c.g) + '</small>') : '–'}</b></button>`; }).join('') +
     '<div id="zoom"><button id="zin" data-z="1.6" aria-label="Zoomer">+</button><button id="zout" data-z="0.625" aria-label="Dézoomer">−</button></div>';
   place();
 };
@@ -307,7 +307,7 @@ const draw = () => {
   drawMap(at);
   $('spot').textContent = (spot.long || spot.name) + (cur ? (cur.k === nk ? ', maintenant' : ', ' + (day === today ? '' : day === tom ? 'demain ' : dayName(day, {weekday:'long'}) + ' ') + 'à ' + cur.h + ' h') : '');
   $('wind').innerHTML = cur ? num(cur.w) + '<small>nœuds</small>' : '';
-  $('gust').innerHTML = cur ? 'Rafales ' + num(cur.g) + ' nœuds' + (cur.far ? '<br>Moins précis' : '') : '';
+  $('gust').innerHTML = cur ? 'Rafales ' + n(cur.g) + ' nœuds' + (cur.far ? '<br>Moins précis' : '') : '';
   $('from').textContent = cur ? 'Vent ' + du(cur.d) : '';
   $('sky').textContent = cur ? [sky(cur.c)[0], cur.T != null ? n(cur.T) + ' °C' : ''].filter(Boolean).join(', ') : '';
   { const h = lakeWind ? chopAt(lake, lakeWind, spot.lat, spot.lon) : null; $('chop').textContent = h == null ? '' : 'Clapot ' + cm(h); }
@@ -317,7 +317,7 @@ const draw = () => {
     $('info').innerHTML = `<li>Matin <b>${avg(full.filter(r => r.h < 13))}</b>, après-midi <b>${avg(full.filter(r => r.h >= 13))}</b></li><li class="${c.busy ? 'busy' : ''}">${esc(c.text)}</li>`;
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
-  $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li${r.far ? ' class="far"' : ''}><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> / <em class="${force(r.g)}">${n(r.g)}</em> <small>nds</small></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
+  $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li${r.far ? ' class="far"' : ''}><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. ${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
   $('status').textContent = (live ? 'À jour, ' : failed ? 'Échec de la mise à jour. Prévisions de ' : 'Prévisions de ') + local(data.at, {weekday:'long', hour:'numeric', minute:'2-digit'}) + '.';
 };
 
