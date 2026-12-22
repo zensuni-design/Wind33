@@ -74,12 +74,12 @@ footer{padding-block:12px 40px;font-size:14px;color:var(--soft)}footer p{margin:
 <script>{
 // Un point par spot : la maille AROME (environ 1 km) la plus proche que le modèle traite comme de l'eau.
 // Au bord, AROME voit souvent de la forêt et sous-estime le vent d'environ 30 %.
-// side : côté où s'affiche l'étiquette sur la carte.
+// side : place de l'étiquette sur la carte (l gauche, r droite, b dessous), dy : décalage vertical en pixels.
 const SPOTS = [
   {id: 'moutchic', name: 'Le Moutchic', lake: 0, lat: 44.99, lon: -1.13, side: 'l'},
   {id: 'grande-escoure', name: 'La Grande Escoure', lake: 0, lat: 44.97, lon: -1.13, side: 'l'},
-  {id: 'lacanau-ville', name: 'Lacanau Ville', lake: 0, lat: 44.98, lon: -1.10, side: 'r'},
-  {id: 'milieu-lacanau', name: 'Milieu du lac', long: 'Milieu du lac de Lacanau', lake: 0, lat: 44.96, lon: -1.12, side: 'r'},
+  {id: 'lacanau-ville', name: 'Lacanau Ville', lake: 0, lat: 44.98, lon: -1.10, side: 'r', dy: -22},
+  {id: 'milieu-lacanau', name: 'Milieu du lac', long: 'Milieu du lac de Lacanau', lake: 0, lat: 44.98178, lon: -1.11742, side: 'b'},
   {id: 'piqueyrot', name: 'Piqueyrot', lake: 1, lat: 45.19, lon: -1.11, side: 'l'},
   {id: 'bombannes', name: 'Bombannes', lake: 1, lat: 45.09, lon: -1.13, side: 'l'},
   {id: 'maubuisson', name: 'Maubuisson', lake: 1, lat: 45.07, lon: -1.13, side: 'r'},
@@ -94,7 +94,7 @@ let HOLS = [["Vacances de Noël",'2026-12-19','2027-01-04','ABC'],["Vacances d'H
 
 const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + SPOTS.map(s => s.lat) + '&longitude=' + SPOTS.map(s => s.lon) +
   '&models=meteofrance_arome_france_hd,meteofrance_seamless&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
-const TZ = 'Europe/Paris', KEY = 'vent-lacs:5', $ = id => document.getElementById(id), n = Math.round;
+const TZ = 'Europe/Paris', KEY = 'vent-lacs:6', $ = id => document.getElementById(id), n = Math.round;
 const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
 const dir = d => DIRS[n(d / 22.5) % 16];
 const WORDS = {N:'nord',S:'sud',E:'est',O:'ouest'};
@@ -224,7 +224,7 @@ const place = () => {
   const k = scale(), X = lon => W / 2 + (kmX(lon) - view.x) * k, Y = lat => H / 2 + (kmY(lat) - view.y) * k;
   $('map').querySelectorAll('.geo').forEach(g => g.setAttribute('transform', `translate(${W / 2 - view.x * k} ${H / 2 - view.y * k}) scale(${k})`));
   $('map').querySelectorAll('.pin').forEach(p => { const s = SPOTS.find(s => s.id === p.dataset.p); p.style.left = X(s.lon) + 'px'; p.style.top = Y(s.lat) + 'px'; });
-  $('map').querySelectorAll('[data-s]').forEach(b => { const s = SPOTS.find(s => s.id === b.dataset.s), x = X(s.lon); b.style.top = Y(s.lat) + 'px'; if (s.side === 'l') { b.style.right = W - x + 20 + 'px'; b.style.width = (view.z === 1 ? Math.min(104, x - 24) : 104) + 'px'; } else b.style.left = x + 20 + 'px'; });
+  $('map').querySelectorAll('[data-s]').forEach(b => { const s = SPOTS.find(s => s.id === b.dataset.s), x = X(s.lon); b.style.top = Y(s.lat) + (s.dy || 0) + 'px'; if (s.side === 'b') { b.style.top = Y(s.lat) + 46 + 'px'; b.style.left = x - 10 + 'px'; b.style.width = '106px'; b.style.whiteSpace = 'nowrap'; } else if (s.side === 'l') { b.style.right = W - x + 20 + 'px'; b.style.width = (view.z === 1 ? Math.min(104, x - 24) : 104) + 'px'; } else b.style.left = x + 20 + 'px'; });
   if (layer === 'clapot') crests(W, H, k);
   $('map').classList.toggle('zoomed', view.z > 1); $('zin').disabled = view.z >= ZMAX; $('zout').disabled = view.z <= 1;
 };
