@@ -178,22 +178,22 @@ const draw = () => {
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
   $('hours').innerHTML = list.map(r => `<li><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b>${n(r.w)}</b> / <em>${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
-  $('status').textContent = (live ? 'À jour, chargé ' : 'Pas de connexion : prévisions chargées ') + local(data.at, {weekday:'long', hour:'numeric', minute:'2-digit'}) + '.';
+  $('status').textContent = (live ? 'À jour, chargé ' : failed ? 'Pas de connexion : prévisions chargées ' : 'Mise à jour en cours. Prévisions chargées ') + local(data.at, {weekday:'long', hour:'numeric', minute:'2-digit'}) + '.';
 };
 
 const get = async u => { const r = await fetch(u, {signal: AbortSignal.timeout(12000), cache: 'no-cache'}); if (!r.ok) throw Error(r.status); return r.json(); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({data, alerts})); } catch (e) {} };
 const newer = a => { if (a && Array.isArray(a.alerts) && (!alerts || a.checked > alerts.checked)) alerts = a; };
-let busy = false;
+let busy = false, failed = false;
 const load = async () => {
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; failed = false;
   await Promise.allSettled([
-    get(API).then(f => { if (f.length !== SPOTS.length) throw Error('incomplet'); data = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; live = true; }).catch(() => { live = false; if (!data) $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion puis recharge la page.'; }),
+    get(API).catch(() => get(API)).then(f => { if (f.length !== SPOTS.length) throw Error('incomplet'); data = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; live = true; }).catch(() => { live = false; failed = true; if (!data) $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion puis recharge la page.'; }),
     get('alertes.json').then(newer),
     get('https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=100&order_by=start_date&select=description,population,start_date,end_date,location&where=' + encodeURIComponent(`end_date>="${key(Date.now() - 864e5).slice(0, 10)}" and location in ("Bordeaux","Lille","Paris")`)).then(r => {
       const ld = s => key(Date.parse(s)).slice(0, 10), h = r.results.filter(x => x.population !== 'Enseignants').map(x => { const a = ld(x.start_date); let b = ld(x.end_date); if (b <= a) b = new Date(Date.parse(a) + 864e5).toISOString().slice(0, 10); return [x.description, a, b, {Bordeaux:'A', Lille:'B', Paris:'C'}[x.location]]; });
       if (h.length) HOLS = h; })
-  ]);
+  ].map(p => p.finally(draw)));
   busy = false; save(); draw();
 };
 
