@@ -60,7 +60,7 @@ header{background:var(--sea);color:#fff}
 .b{position:relative;height:18px}.b i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--gust)}.b i+i{background:var(--bar)}
 .v{text-align:right;white-space:nowrap}.v b{font-size:20px}.v em{display:inline-block;min-width:44px;font-style:normal;font-size:13px;color:var(--soft)}#gust{font-size:15px;color:var(--soft);}#map button small{font-size:12px;font-weight:500;opacity:.75}
 .d{display:flex;align-items:center;gap:5px;font-size:15px}.d svg{width:19px;height:19px;flex:none}.w svg{display:block;width:30px;height:30px}
-#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px}#hours .note{padding:9px 0;font-size:15px;color:#ffd08a}#hours .far .b i{opacity:.5}#status{margin:0;font-size:15px;color:var(--soft)}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px}#hours .note{padding:9px 0;font-size:15px;color:#ffd08a}#hours .far .b i{opacity:.5}#status{margin:0;font-size:14px;line-height:1.35;color:var(--soft)}#status b{color:var(--ink);font-size:15px;font-weight:600}
 #refresh{flex:none;padding:0 14px;border-radius:8px;border:2px solid var(--on)}#refresh:disabled{opacity:.6;cursor:default}
 #install{width:100%;margin-top:18px;border-radius:8px;background:var(--on);color:#fff;min-height:50px}#install[hidden]{display:none}#how{margin:10px 0 0}
 .f0{color:#9fb6bd;font-weight:500}.f1{color:#7fd6e6;font-weight:500}.f2{color:#7ee0a1;font-weight:600}.f3{color:#ffe066;font-weight:700}.f4{color:#ffab57;font-weight:700}.f5{color:#ff7b7b;font-weight:700}
@@ -377,17 +377,21 @@ const draw = () => {
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
   $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li${r.far ? ' class="far"' : ''}><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. ${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
-  $('status').textContent = (live ? 'À jour, ' : failed ? 'Échec de la mise à jour. Prévisions de ' : 'Prévisions de ') + local(data.at, {weekday:'long', hour:'numeric', minute:'2-digit'}) + '.';
+  // Heure du calcul (run) du modèle affiché, puis heure de chargement par l'appli.
+  const run = data.runs && data.runs[cur && cur.far ? 1 : 0], hm = t => local(t, {hour: 'numeric', minute: '2-digit', hourCycle: 'h23'}).replace(/^0?(\d+):(\d+)$/, (_, h, m) => h + '\u00a0h' + (m === '00' ? '' : '\u00a0' + m)), full = t => (key(t).slice(0, 10) === today ? '' : dayName(key(t).slice(0, 10), {weekday: 'long'}) + ' ') + 'à\u00a0' + hm(t);
+  $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${cur && cur.far ? 'Modèle ECMWF' : 'Modèle AROME'}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
 };
 
 const get = async u => { const r = await fetch(u, {signal: AbortSignal.timeout(12000), cache: 'no-cache'}); if (!r.ok) throw Error(r.status); return r.json(); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({data, alerts})); } catch (e) {} };
 const newer = a => { if (a && Array.isArray(a.alerts) && (!alerts || a.checked > alerts.checked)) alerts = a; };
 let busy = false, failed = false;
+// Heure de calcul et de publication du dernier passage d'un modèle, en ms.
+const runOf = m => { const u = 'https://api.open-meteo.com/data/' + m + '/static/meta.json', f = j => [j.last_run_initialisation_time * 1000, j.last_run_availability_time * 1000]; return get(u).catch(() => get(u)).then(f).then(a => a.every(t => t > 0) ? a : null).catch(() => null); };
 const load = async () => {
   if (busy) return; busy = true; failed = false; $('refresh').disabled = true; $('refresh').textContent = 'Mise à jour…';
   await Promise.allSettled([
-    get(API).catch(() => get(API)).then(f => { if (f.length !== SPOTS.length) throw Error('incomplet'); data = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; live = true; }).catch(() => { live = false; failed = true; if (!data) $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion, puis actualise.'; }),
+    get(API).catch(() => get(API)).then(f => { if (f.length !== SPOTS.length) throw Error('incomplet'); data = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; live = true; const d = data; return Promise.all(['meteofrance_arome_france_hd', 'ecmwf_ifs'].map((m, i) => runOf(m).then(r => { d.runs = Object.assign([null, null], d.runs, {[i]: r}); draw(); }))); }).catch(() => { live = false; failed = true; if (!data) $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion, puis actualise.'; }),
     get('alertes.json').then(newer),
     get('https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=100&order_by=start_date&select=description,population,start_date,end_date,location&where=' + encodeURIComponent(`end_date>="${key(Date.now() - 864e5).slice(0, 10)}" and location in ("Bordeaux","Lille","Paris")`)).then(r => {
       const ld = s => key(Date.parse(s)).slice(0, 10), h = r.results.filter(x => x.population !== 'Enseignants').map(x => { const a = ld(x.start_date); let b = ld(x.end_date); if (b <= a) b = new Date(Date.parse(a) + 864e5).toISOString().slice(0, 10); return [x.description, a, b, {Bordeaux:'A', Lille:'B', Paris:'C'}[x.location]]; });
