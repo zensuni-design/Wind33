@@ -74,12 +74,14 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 #alert,header{grid-column:1/-1}#side{overflow-y:auto}#side .in{max-width:900px}
 #sep{display:grid;place-items:center;background:var(--sea);cursor:col-resize;touch-action:none}#sep::after{content:'';width:4px;height:56px;border-radius:2px;background:var(--soft)}#sep:hover::after,#sep:focus-visible::after{background:var(--hot)}#sep:focus{outline:none}
 }
+#pickm{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--soft)}#model{flex:1;min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--on);background:var(--bg);color:var(--ink);font:600 16px Barlow,system-ui,sans-serif}#model:focus-visible{outline:3px solid var(--hot);outline-offset:-1px}
+#about{margin:6px 0 0;font-size:14px;color:var(--soft)}#about:empty{display:none}
 </style></head><body>
 <div id="alert" role="status"></div>
 <header><div class="in" id="lakes" role="group" aria-label="Lac"></div></header>
 <div id="map"></div>
 <div id="sep" role="separator" aria-orientation="vertical" aria-label="Taille de la carte" aria-valuemin="0" aria-valuemax="100" tabindex="0" title="Glisser pour agrandir ou réduire la carte. Double-clic : taille d'origine."></div>
-<div id="side"><main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Vent</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="from"></p><p id="sky"></p><p id="gust"></p></div></section>
+<div id="side"><main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Vent</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><label id="pickm">Modèle <select id="model"></select></label><p id="about" role="status"></p><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="from"></p><p id="sky"></p><p id="gust"></p></div></section>
 <div id="days" role="group" aria-label="Jour"></div><ul id="info"></ul>
 <div class="head"><span>Heure</span><span class="hv">vent en nœuds</span><span>vient du</span></div><ol id="hours"></ol>
 <button id="install" hidden>Installer l'appli</button><p id="how" role="status" hidden></p></main>
@@ -87,7 +89,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <p>Zones mauves : estimées d'après la hauteur des arbres sur les berges et le sens du vent. L'abri est fort sur 500 m environ, puis s'estompe jusque vers 1 km. Les chiffres des spots n'en tiennent pas compte.</p>
 <p>Clapot : estimé d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch), l'abri des arbres et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Derrière une rive, une pointe ou une île, les vagues repartent de zéro. Formule du Shore Protection Manual, sans les hauts-fonds.</p>
 <p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
-<p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour, via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer></div>
+<p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour. Au choix aussi : HARMONIE (DMI), GFS (NOAA), ICON (DWD), ECMWF et ARPEGE (Météo-France), pris au milieu de chaque lac. Le tout via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer></div>
 <script type="application/json" id="snap">null</script>
 <script>{
 // Un point par spot : la maille AROME (environ 1 km) la plus proche que le modèle traite comme de l'eau.
@@ -114,6 +116,19 @@ let HOLS = [["Vacances de Noël",'2026-12-19','2027-01-04','ABC'],["Vacances d'H
 
 const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + SPOTS.map(s => s.lat) + '&longitude=' + SPOTS.map(s => s.lon) +
   '&models=meteofrance_arome_france_hd,meteofrance_seamless,ecmwf_ifs&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
+// Autres modèles au choix. Leur maille (2 à 13 km) est trop large pour les spots : deux voisins y tombent
+// sur de la mer ou de la forêt au hasard. On prend donc un seul point par lac, au milieu.
+const MODELS = {
+  arome: {name: 'AROME', about: 'Météo-France, le plus fin'},
+  harmonie: {name: 'HARMONIE', about: 'danois', km: 2, id: 'dmi_harmonie_arome_europe', meta: 'dmi_harmonie_arome_europe'},
+  gfs: {name: 'GFS', about: 'américain', km: 13, id: 'gfs_seamless', meta: 'ncep_gfs013'},
+  icon: {name: 'ICON', about: 'allemand', km: 7, id: 'icon_eu', meta: 'dwd_icon_eu'},
+  ecmwf: {name: 'ECMWF', about: 'européen', km: 9, id: 'ecmwf_ifs', meta: 'ecmwf_ifs'},
+  arpege: {name: 'ARPEGE', about: 'Météo-France, Europe', km: 11, id: 'meteofrance_arpege_europe', meta: 'meteofrance_arpege_europe'}
+};
+const MIDS = LAKES.map(l => SPOTS.find(s => s.id === l.mid));
+const apiOf = m => !MODELS[m].id ? API : 'https://api.open-meteo.com/v1/forecast?latitude=' + MIDS.map(s => s.lat) + '&longitude=' + MIDS.map(s => s.lon) + '&models=' + MODELS[m].id +
+  '&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
 const TZ = 'Europe/Paris', KEY = 'vent-lacs:7', $ = id => document.getElementById(id), n = Math.round;
 // Couleur et épaisseur du texte selon la force du vent, en nœuds. Le vert (11 à 15) est centré sur le vent idéal, 13 nœuds.
 const force = v => 'f' + [7, 11, 16, 21, 27].filter(x => n(v) >= x).length;
@@ -142,10 +157,17 @@ const sky = c => c == null ? ['', ''] : c <= 1 ? [c ? 'Plutôt ensoleillé' : 'E
   [c === 65 || c === 82 ? 'Forte pluie' : c >= 80 ? 'Averses' : 'Pluie', cloud(G2) + drops(BL)];
 const skySvg = c => `<svg viewBox="0 0 30 30" role="img" aria-label="${sky(c)[0]}">${sky(c)[1]}</svg>`;
 
-let data = null, live = false, alerts = null, lake = 0, spot = SPOTS[0], day = null, sel = null;
+// model : modèle affiché ; wanted : modèle demandé, affiché dès qu'il est chargé ; store : dernières prévisions de chacun.
+let model = 'arome', wanted = 'arome', unavailable = ''; const store = {};
+let data = null, alerts = null, lake = 0, spot = SPOTS[0], day = null, sel = null;
 
 // Heures de jour d'un spot : entre le lever et le coucher du soleil.
 const rows = s => {
+  if (MODELS[model].id) {
+    const x = data.spots[s.lake], H = x.hourly, sun = {}; x.daily.time.forEach((d, i) => sun[d] = [x.daily.sunrise[i], x.daily.sunset[i]]);
+    return H.time.map((t, i) => ({t, k: t.slice(0, 13), day: t.slice(0, 10), h: +t.slice(11, 13), far: false, w: H.wind_speed_10m[i], g: H.wind_gusts_10m[i], d: H.wind_direction_10m[i], c: H.weather_code[i], T: H.temperature_2m[i]}))
+      .filter(r => r.w != null && r.g != null && r.d != null && r.t >= sun[r.day][0] && r.t <= sun[r.day][1]);
+  }
   const x = data.spots[SPOTS.indexOf(s)], H = x.hourly, hd = '_meteofrance_arome_france_hd', am = '_meteofrance_seamless', eu = '_ecmwf_ifs';
   const sun = {}; x.daily.time.forEach((d, i) => sun[d] = [x.daily['sunrise' + hd][i], x.daily['sunset' + hd][i]]);
   // AROME HD s'arrête à 2 jours environ. Au-delà, ECMWF (européen) : le plus proche d'AROME sur ces points
@@ -359,6 +381,8 @@ const draw = () => {
   $('legend').innerHTML = layer === 'clapot' ? '<i class="c"></i>Plus c\'est clair, plus le clapot est haut (estimation)' : '<i></i>Vent freiné par les arbres (estimation)';
   $('legend').innerHTML += '<br>Lignes fines : cap au travers, à 90° du vent';
   if (!data) { drawMap(() => null); return; }
+  $('model').value = wanted;
+  $('about').textContent = unavailable ? `${unavailable} ne répond pas pour le moment. Prévisions ${MODELS[model].name} affichées.` : wanted !== model ? `Chargement de ${MODELS[wanted].name}…` : MODELS[model].id ? `Maille de ${MODELS[model].km} km, moins fine qu'AROME : même vent pour tout le lac.` : '';
   const nk = key(Date.now()), all = rows(spot).filter(r => r.k >= nk), days = [...new Set(all.map(r => r.day))].slice(0, 3), today = nk.slice(0, 10), tom = key(Date.now() + 864e5).slice(0, 10);
   if (!days.includes(day)) { day = days[0] || null; sel = null; }
   const list = all.filter(r => r.day === day);
@@ -379,19 +403,33 @@ const draw = () => {
   $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li${r.far ? ' class="far"' : ''}><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. ${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
   // Heure du calcul (run) du modèle affiché, puis heure de chargement par l'appli.
   const run = data.runs && data.runs[cur && cur.far ? 1 : 0], hm = t => local(t, {hour: 'numeric', minute: '2-digit', hourCycle: 'h23'}).replace(/^0?(\d+):(\d+)$/, (_, h, m) => h + '\u00a0h' + (m === '00' ? '' : '\u00a0' + m)), full = t => (key(t).slice(0, 10) === today ? '' : dayName(key(t).slice(0, 10), {weekday: 'long'}) + ' ') + 'à\u00a0' + hm(t);
-  $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${cur && cur.far ? 'Modèle ECMWF' : 'Modèle AROME'}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
+  $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${'Modèle ' + (cur && cur.far ? 'ECMWF' : MODELS[model].name)}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
 };
 
 const get = async u => { const r = await fetch(u, {signal: AbortSignal.timeout(12000), cache: 'no-cache'}); if (!r.ok) throw Error(r.status); return r.json(); };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({data, alerts})); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({data: store.arome, others: {...store, arome: undefined}, alerts})); } catch (e) {} };
 const newer = a => { if (a && Array.isArray(a.alerts) && (!alerts || a.checked > alerts.checked)) alerts = a; };
 let busy = false, failed = false;
 // Heure de calcul et de publication du dernier passage d'un modèle, en ms.
 const runOf = m => { const u = 'https://api.open-meteo.com/data/' + m + '/static/meta.json', f = j => [j.last_run_initialisation_time * 1000, j.last_run_availability_time * 1000]; return get(u).catch(() => get(u)).then(f).then(a => a.every(t => t > 0) ? a : null).catch(() => null); };
+const loadModel = async m => {
+  const M = MODELS[m], u = apiOf(m);
+  try {
+    const f = await get(u).catch(() => get(u)); if (!Array.isArray(f) || f.length !== (M.id ? MIDS : SPOTS).length) throw Error('incomplet');
+    const d = store[m] = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()};
+    if (wanted === m) { model = m; data = d; failed = false; unavailable = ''; draw(); }
+    await Promise.all((M.id ? [M.meta] : ['meteofrance_arome_france_hd', 'ecmwf_ifs']).map((q, i) => runOf(q).then(r => { d.runs = Object.assign([null, null], d.runs, {[i]: r}); draw(); })));
+  } catch (e) {
+    if (wanted !== m) return;
+    if (store[m]) { model = m; data = store[m]; failed = true; }
+    else if (data) { unavailable = M.name; wanted = model; }
+    else { failed = true; $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion, puis actualise.'; }
+  }
+};
 const load = async () => {
-  if (busy) return; busy = true; failed = false; $('refresh').disabled = true; $('refresh').textContent = 'Mise à jour…';
+  if (busy) return; busy = true; failed = false; unavailable = ''; $('refresh').disabled = true; $('refresh').textContent = 'Mise à jour…';
   await Promise.allSettled([
-    get(API).catch(() => get(API)).then(f => { if (f.length !== SPOTS.length) throw Error('incomplet'); data = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; live = true; const d = data; return Promise.all(['meteofrance_arome_france_hd', 'ecmwf_ifs'].map((m, i) => runOf(m).then(r => { d.runs = Object.assign([null, null], d.runs, {[i]: r}); draw(); }))); }).catch(() => { live = false; failed = true; if (!data) $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion, puis actualise.'; }),
+    loadModel(wanted),
     get('alertes.json').then(newer),
     get('https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=100&order_by=start_date&select=description,population,start_date,end_date,location&where=' + encodeURIComponent(`end_date>="${key(Date.now() - 864e5).slice(0, 10)}" and location in ("Bordeaux","Lille","Paris")`)).then(r => {
       const ld = s => key(Date.parse(s)).slice(0, 10), h = r.results.filter(x => x.population !== 'Enseignants').map(x => { const a = ld(x.start_date); let b = ld(x.end_date); if (b <= a) b = new Date(Date.parse(a) + 864e5).toISOString().slice(0, 10); return [x.description, a, b, {Bordeaux:'A', Lille:'B', Paris:'C'}[x.location]]; });
@@ -425,8 +463,15 @@ $('install').onclick = async () => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 try { if (localStorage.getItem('vent-lacs:carte') === 'clapot') layer = 'clapot'; } catch (e) {}
-const snap = JSON.parse($('snap').textContent); if (snap) { data = snap.data; alerts = snap.alerts; }
-try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { if (c.data && (!data || c.data.at > data.at)) data = c.data; newer(c.alerts); } spot = SPOTS.find(s => s.id === localStorage.getItem(KEY + ':spot')) || spot; lake = spot.lake; } catch (e) {}
+const snap = JSON.parse($('snap').textContent); if (snap) { data = store.arome = snap.data; alerts = snap.alerts; }
+try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { if (c.data && (!data || c.data.at > data.at)) data = c.data; if (data) store.arome = data; for (const m in c.others || {}) if (MODELS[m]?.id && c.others[m]) store[m] = c.others[m]; newer(c.alerts); } spot = SPOTS.find(s => s.id === localStorage.getItem(KEY + ':spot')) || spot; lake = spot.lake; } catch (e) {}
+try { const m = localStorage.getItem('vent-lacs:modele'); if (Object.hasOwn(MODELS, m)) wanted = m; if (store[wanted]) { model = wanted; data = store[model]; } } catch (e) {}
+$('model').innerHTML = Object.entries(MODELS).map(([k, m]) => `<option value="${k}">${m.name} (${m.about}${m.km ? ', ' + m.km + ' km' : ''})</option>`).join(''); $('model').value = wanted;
+$('model').onchange = async e => {
+  wanted = e.target.value; unavailable = ''; failed = false; try { localStorage.setItem('vent-lacs:modele', wanted); } catch (x) {}
+  const c = store[wanted]; if (c) { model = wanted; data = c; } draw();
+  if (!c || Date.now() - c.at > 6e5) { await loadModel(wanted); save(); draw(); }
+};
 try { draw(); } catch (e) { data = null; draw(); }
 load();
 const size = () => $('map').clientWidth + 'x' + (wide.matches ? $('map').clientHeight : 0);
