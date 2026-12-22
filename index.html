@@ -460,11 +460,13 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({data: store
 const newer = a => { if (a && Array.isArray(a.alerts) && (!alerts || a.checked > alerts.checked)) alerts = a; };
 let busy = false, failed = false;
 // Heure de calcul et de publication du dernier passage d'un modèle, en ms.
-const runOf = m => { const u = 'https://api.open-meteo.com/data/' + m + '/static/meta.json', f = j => [j.last_run_initialisation_time * 1000, j.last_run_availability_time * 1000]; return get(u).catch(() => get(u)).then(f).then(a => a.every(t => t > 0) ? a : null).catch(() => null); };
+// Deuxième essai après 2 s, au cas où le serveur serait débordé.
+const again = u => get(u).catch(() => new Promise(ok => setTimeout(ok, 2000)).then(() => get(u)));
+const runOf = m => { const u = 'https://api.open-meteo.com/data/' + m + '/static/meta.json', f = j => [j.last_run_initialisation_time * 1000, j.last_run_availability_time * 1000]; return again(u).then(f).then(a => a.every(t => t > 0) ? a : null).catch(() => null); };
 const loadModel = async m => {
   const M = MODELS[m], u = apiOf(m);
   try {
-    const f = await get(u).catch(() => get(u)); if (!Array.isArray(f) || f.length !== (M.id ? MIDS : SPOTS).length) throw Error('incomplet');
+    const f = await again(u); if (!Array.isArray(f) || f.length !== (M.id ? MIDS : SPOTS).length) throw Error('incomplet');
     const d = store[m] = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()};
     if (wanted === m) { model = m; data = d; failed = false; unavailable = ''; draw(); }
     await Promise.all(metasOf(m).map((q, i) => runOf(q).then(r => { if (r) known[q] = r; d.runs = Object.assign([null, null], d.runs, {[i]: r}); draw(); })));
@@ -562,12 +564,14 @@ const sizer = new ResizeObserver(() => { if (size() !== sizer.w) { sizer.w = siz
 }
 // Page laissée ouverte : toutes les 20 s on met à jour le compte à rebours. Une fois l'heure prévue d'un modèle passée,
 // on demande seulement l'heure de son dernier calcul, et on ne charge ses prévisions que s'il y a du nouveau.
-let checking = false, lastTry = 0, lastAlert = Date.now(), hour = key(Date.now()); const asked = {};
+let checking = false, lastTry = Date.now(), lastAlert = Date.now(), hour = key(Date.now()); const asked = {};
 // Prévisions à recharger : chargées avant que le dernier calcul connu soit complet, ou trop vieilles.
 const stale = m => { const k = runKnown(m), d = store[m], now = Date.now(); return !d || now - d.at > 6 * 36e5 || !!k && now >= k[1] + SETTLE && d.at < k[1] + SETTLE; };
 const watch = async () => {
   const now = Date.now(), h = key(now), all = Object.keys(MODELS);
   if (h !== hour) { const day1 = h.slice(0, 10) !== hour.slice(0, 10), follow = sel === hour; hour = h; if (follow) sel = null; redraw(); if (day1) load(); } else countdown();
+  // Premier chargement raté : on recommence toutes les minutes.
+  if (!data && !busy && !checking && now - lastTry > 6e4) { lastTry = now; await load(); mark(); if (data) await loadOthers(); return; }
   if (checking || busy || !data || wanted !== model) return; checking = true;
   try {
     if (now - lastAlert > 15 * 60e3) { lastAlert = now; await get('alertes.json').then(newer).then(() => { drawAlert(); save(); }).catch(() => {}); }
