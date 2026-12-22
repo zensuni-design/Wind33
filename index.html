@@ -74,14 +74,19 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 #alert,header{grid-column:1/-1}#side{overflow-y:auto}#side .in{max-width:900px}
 #sep{display:grid;place-items:center;background:var(--sea);cursor:col-resize;touch-action:none}#sep::after{content:'';width:4px;height:56px;border-radius:2px;background:var(--soft)}#sep:hover::after,#sep:focus-visible::after{background:var(--hot)}#sep:focus{outline:none}
 }
-#pickm{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--soft)}#model{flex:1;min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--on);background:var(--bg);color:var(--ink);font:600 16px Barlow,system-ui,sans-serif}#model:focus-visible{outline:3px solid var(--hot);outline-offset:-1px}
+#pickm{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--soft)}#model{flex:1;min-height:44px;padding:0 6px;border-radius:8px;border:2px solid var(--on);background:var(--bg);color:var(--ink);font:600 15px Barlow,system-ui,sans-serif}#model:focus-visible{outline:3px solid var(--hot);outline-offset:-1px}
 #about{margin:6px 0 0;font-size:14px;color:var(--soft)}#about:empty{display:none}
+#next{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;line-height:1.3;color:var(--soft)}#next p{flex:1;margin:0}#next b{color:var(--ink);font-weight:600}#ring{flex:none;transform:rotate(-90deg)}#ring circle{fill:none;stroke:var(--line);stroke-width:5}#ring #arc{stroke:var(--bar);stroke-dasharray:100;transition:stroke-dashoffset .6s}
+#fresh:not(:empty){display:block;color:#7ee0a1;font-weight:600}#bell{flex:none;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--soft)}#bell[hidden]{display:none}#bell[aria-pressed=true]{color:#7ee0a1}#bell[aria-pressed=true] path{fill:currentColor}#bellmsg{margin:4px 0 0;font-size:14px;color:#ffd08a}#bellmsg:empty{display:none}
+#compare{margin:-2px 0 14px}#compare[hidden]{display:none}#compare p{margin:0 0 4px;font-size:13px;color:var(--soft)}#compare div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#compare button{padding:4px 0;border-radius:6px;font:500 12px/1.2 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--soft);text-align:center}#compare b{display:block;font-size:17px;line-height:1.2}#compare [aria-pressed=true]{background:var(--pick);color:var(--ink)}
 </style></head><body>
 <div id="alert" role="status"></div>
 <header><div class="in" id="lakes" role="group" aria-label="Lac"></div></header>
 <div id="map"></div>
 <div id="sep" role="separator" aria-orientation="vertical" aria-label="Taille de la carte" aria-valuemin="0" aria-valuemax="100" tabindex="0" title="Glisser pour agrandir ou réduire la carte. Double-clic : taille d'origine."></div>
-<div id="side"><main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Vent</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><label id="pickm">Modèle <select id="model"></select></label><p id="about" role="status"></p><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="from"></p><p id="sky"></p><p id="gust"></p></div></section>
+<div id="side"><main class="in"><div id="layers" role="group" aria-label="Affichage de la carte"><button data-v="abri">Vent</button><button data-v="clapot">Clapot</button></div><p id="legend"></p><div id="top"><p id="status" role="status">Chargement des prévisions…</p><button id="refresh">Actualiser</button></div><div id="next"><svg id="ring" viewBox="0 0 36 36" width="26" height="26" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="arc" cx="18" cy="18" r="15" pathLength="100"/></svg><p><span id="count"></span><span id="fresh" role="status"></span></p><button id="bell" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span></span></button></div><p id="bellmsg" role="status"></p><label id="pickm">Modèle <select id="model"></select></label><p id="about" role="status"></p><section class="now"><h1 id="spot">Vent des lacs</h1><div id="wind"></div><div><p id="from"></p><p id="sky"></p><p id="gust"></p></div></section>
+<div id="compare" hidden></div>
 <div id="days" role="group" aria-label="Jour"></div><ul id="info"></ul>
 <div class="head"><span>Heure</span><span class="hv">vent en nœuds</span><span>vient du</span></div><ol id="hours"></ol>
 <button id="install" hidden>Installer l'appli</button><p id="how" role="status" hidden></p></main>
@@ -180,13 +185,13 @@ let model = 'arome', wanted = 'arome', unavailable = ''; const store = {};
 let data = null, alerts = null, lake = 0, spot = SPOTS[0], day = null, sel = null;
 
 // Heures de jour d'un spot : entre le lever et le coucher du soleil.
-const rows = s => {
-  if (MODELS[model].id) {
-    const x = data.spots[s.lake], H = x.hourly, sun = {}; x.daily.time.forEach((d, i) => sun[d] = [x.daily.sunrise[i], x.daily.sunset[i]]);
+const rows = (s, m = model, from = data) => {
+  if (MODELS[m].id) {
+    const x = from.spots[s.lake], H = x.hourly, sun = {}; x.daily.time.forEach((d, i) => sun[d] = [x.daily.sunrise[i], x.daily.sunset[i]]);
     return H.time.map((t, i) => ({t, k: t.slice(0, 13), day: t.slice(0, 10), h: +t.slice(11, 13), far: false, w: H.wind_speed_10m[i], g: H.wind_gusts_10m[i], d: H.wind_direction_10m[i], c: H.weather_code[i], T: H.temperature_2m[i]}))
       .filter(r => r.w != null && r.g != null && r.d != null && r.t >= sun[r.day][0] && r.t <= sun[r.day][1]);
   }
-  const x = data.spots[SPOTS.indexOf(s)], H = x.hourly, hd = '_meteofrance_arome_france_hd', am = '_meteofrance_seamless', eu = '_ecmwf_ifs';
+  const x = from.spots[SPOTS.indexOf(s)], H = x.hourly, hd = '_meteofrance_arome_france_hd', am = '_meteofrance_seamless', eu = '_ecmwf_ifs';
   const sun = {}; x.daily.time.forEach((d, i) => sun[d] = [x.daily['sunrise' + hd][i], x.daily['sunset' + hd][i]]);
   // AROME HD s'arrête à 2 jours environ. Au-delà, ECMWF (européen) : le plus proche d'AROME sur ces points
   // parmi 6 modèles comparés sur 60 jours, à égalité avec UKMO. Ces heures sont marquées far.
@@ -391,6 +396,38 @@ const drawMap = at => {
   m.addEventListener('wheel', e => { if (!e.ctrlKey && view.z === 1 && e.deltaY > 0) return; e.preventDefault(); const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1); zoomAt(view.z * Math.exp(-Math.max(-150, Math.min(150, dy)) / (e.ctrlKey ? 120 : 350)), ...pos(e)); }, {passive: false});
 }
 
+const about5 = t => Math.round(t / 3e5) * 3e5, hm = t => local(t, {hour: 'numeric', minute: '2-digit', hourCycle: 'h23'}).replace(/^0?(\d+):(\d+)$/, (_, h, m) => h + '\u00a0h' + (m === '00' ? '' : '\u00a0' + m));
+const full = t => (key(t).slice(0, 10) === key(Date.now()).slice(0, 10) ? '' : dayName(key(t).slice(0, 10), {weekday: 'long'}) + ' ') + 'à\u00a0' + hm(t);
+// Compte à rebours : anneau rempli depuis la dernière publication jusqu'à la prochaine, prévue d'après DELAYS.
+// known : dernier calcul vu de chaque modèle ; fresh : nouvelles prévisions tout juste arrivées.
+const SETTLE = 10 * 60e3; // Open-Meteo conseille d'attendre 10 min après la publication, le temps que tous ses serveurs l'aient.
+const known = {}; let farNow = false, fresh = null;
+const metasOf = m => MODELS[m].id ? [MODELS[m].meta] : ['meteofrance_arome_france_hd', 'ecmwf_ifs'];
+// seen : dernier calcul de chaque modèle déjà montré. announce signale les plus récents ; mark les note en silence.
+const seen = {};
+const mark = () => { if (data && data.runs) metasOf(model).forEach((q, i) => { if (data.runs[i]) seen[q] = data.runs[i][0]; }); };
+const announce = () => {
+  if (!data || !data.runs || wanted !== model) return;
+  const news = metasOf(model).map((q, i) => !!(data.runs[i] && seen[q] && data.runs[i][0] > seen[q])); mark();
+  if (news.some(Boolean)) { fresh = {name: MODELS[news[0] ? model : 'ecmwf'].name, at: Date.now()}; if (news[0]) notify(model); countdown(); }
+};
+const span = ms => { const t = Math.ceil(ms / 6e4), h = Math.floor(t / 60); return t < 1 ? 'un instant' : (h ? h + '\u00a0h ' : '') + (t % 60 || !h ? t % 60 + '\u00a0min' : ''); };
+const countdown = () => {
+  const now = Date.now(), i = farNow && !MODELS[model].id ? 1 : 0, m = i ? 'ecmwf' : model, name = MODELS[m].name, run = data && data.runs && data.runs[i], k = known[metasOf(model)[i]];
+  let text = '', part = 0;
+  if (run) {
+    const due = nextOf(m, run[0]); part = Math.max(0, Math.min(1, (now - run[1]) / (due - run[1])));
+    text = k && k[0] > run[0] ? `Nouvelle version ${name} publiée, <b>chargement dans ${span(k[1] + SETTLE - now)}</b>`
+      : now < due ? `Prochaine mise à jour ${name} <b>dans ${span(due - now)}</b> (vers ${hm(about5(due))})`
+      : now < due + 30 * 60e3 ? `Mise à jour ${name} <b>attendue d'une minute à l'autre</b>` : `Mise à jour ${name} en retard, attendue vers ${hm(about5(due))}`;
+  }
+  $('count').innerHTML = text; $('ring').style.display = text ? '' : 'none'; $('arc').style.strokeDashoffset = (100 * (1 - part)).toFixed(1);
+  if (fresh && !document.hidden) { fresh.seen ||= now; if (now - fresh.seen > 30 * 60e3) fresh = null; }
+  const f = fresh ? `Nouvelles prévisions ${fresh.name} reçues ${full(fresh.at)}` : ''; if ($('fresh').textContent !== f) $('fresh').textContent = f;
+  document.title = (fresh && !fresh.seen ? '● ' : '') + 'Vent des lacs';
+  document.querySelectorAll('#model option').forEach(o => { const t = label(o.value) + ', màj vers ' + hm(about5(nextOf(o.value))); if (o.textContent !== t) o.textContent = t; });
+};
+
 const draw = () => {
   drawAlert();
   $('lakes').innerHTML = LAKES.map((l, i) => `<button data-l="${i}" aria-pressed="${i === lake}">${l.name}</button>`).join('');
@@ -420,12 +457,9 @@ const draw = () => {
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
   $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li${r.far ? ' class="far"' : ''}><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. ${n(r.g)}</em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
   // Heure du calcul (run) du modèle affiché, puis heure de chargement par l'appli.
-  const run = data.runs && data.runs[cur && cur.far ? 1 : 0], about5 = t => Math.round(t / 3e5) * 3e5, hm = t => local(t, {hour: 'numeric', minute: '2-digit', hourCycle: 'h23'}).replace(/^0?(\d+):(\d+)$/, (_, h, m) => h + '\u00a0h' + (m === '00' ? '' : '\u00a0' + m)), full = t => (key(t).slice(0, 10) === today ? '' : dayName(key(t).slice(0, 10), {weekday: 'long'}) + ' ') + 'à\u00a0' + hm(t);
+  const run = data.runs && data.runs[cur && cur.far ? 1 : 0];
   $('status').innerHTML = (run ? `<b>Prévisions calculées ${full(run[0])}</b><br>${'Modèle ' + (cur && cur.far ? 'ECMWF' : MODELS[model].name)}, publié ${key(run[1]).slice(0, 10) === key(run[0]).slice(0, 10) ? 'à\u00a0' + hm(run[1]) : full(run[1])}. ` : data.runs === undefined ? '' : 'Heure du calcul non disponible. ') + (failed ? 'Échec de la mise à jour, chargé ' : 'Chargé ') + full(data.at) + '.';
-  // Prochaine publication prévue. Une fois l'heure passée : soit l'appli n'a pas encore regardé, soit le modèle est en retard.
-  const due = run ? nextOf(cur && cur.far ? 'ecmwf' : model, run[0]) : null;
-  if (due) $('status').innerHTML += '<br>' + (Date.now() < due + 6e5 ? 'Prochaine mise à jour vers ' + full(about5(due)).replace(/à\u00a0/, '') : data.at < due + 6e5 ? 'Nouvelle version sans doute disponible : actualise' : 'Mise à jour en retard, attendue vers ' + full(about5(due)).replace(/à\u00a0/, '')) + '.';
-  document.querySelectorAll('#model option').forEach(o => { const t = label(o.value) + ', màj vers ' + hm(about5(nextOf(o.value))); if (o.textContent !== t) o.textContent = t; });
+  farNow = !!(cur && cur.far); countdown(); drawCompare();
 };
 
 const get = async u => { const r = await fetch(u, {signal: AbortSignal.timeout(12000), cache: 'no-cache'}); if (!r.ok) throw Error(r.status); return r.json(); };
@@ -440,13 +474,35 @@ const loadModel = async m => {
     const f = await get(u).catch(() => get(u)); if (!Array.isArray(f) || f.length !== (M.id ? MIDS : SPOTS).length) throw Error('incomplet');
     const d = store[m] = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()};
     if (wanted === m) { model = m; data = d; failed = false; unavailable = ''; draw(); }
-    await Promise.all((M.id ? [M.meta] : ['meteofrance_arome_france_hd', 'ecmwf_ifs']).map((q, i) => runOf(q).then(r => { d.runs = Object.assign([null, null], d.runs, {[i]: r}); draw(); })));
+    await Promise.all(metasOf(m).map((q, i) => runOf(q).then(r => { if (r) known[q] = r; d.runs = Object.assign([null, null], d.runs, {[i]: r}); draw(); })));
   } catch (e) {
     if (wanted !== m) return;
     if (store[m]) { model = m; data = store[m]; failed = true; }
     else if (data) { unavailable = M.name; wanted = model; }
     else { failed = true; $('status').textContent = 'Prévisions indisponibles. Vérifie ta connexion, puis actualise.'; }
   }
+};
+// Redessine sans perdre la place du clavier.
+const redraw = () => { const a = document.activeElement, q = a && a.dataset && ['k', 'd', 'l', 's', 'm'].find(x => a.dataset[x] !== undefined), v = q && a.dataset[q]; draw(); if (q && !document.contains(a)) document.querySelector(`button[data-${q}="${v}"]`)?.focus({preventScroll: true}); };
+// Les autres modèles, pour comparer : une seule requête pour tous. Ils servent aussi quand on change de modèle.
+let lastOthers = 0;
+const loadOthers = async () => {
+  lastOthers = Date.now(); const list = Object.keys(MODELS).filter(m => MODELS[m].id && m !== model);
+  const u = apiOf(list[0]).replace('models=' + MODELS[list[0]].id, 'models=' + list.map(m => MODELS[m].id));
+  await Promise.all([
+    get(u).then(f => { if (!Array.isArray(f) || f.length !== MIDS.length) return;
+      for (const m of list) { const id = '_' + MODELS[m].id, cut = o => Object.fromEntries(Object.entries(o).filter(([k]) => k === 'time' || k.endsWith(id)).map(([k, v]) => [k.replace(id, ''), v]));
+        if (m !== model && f.every(x => x.hourly['wind_speed_10m' + id])) store[m] = {spots: f.map(x => ({hourly: cut(x.hourly), daily: cut(x.daily)})), at: Date.now()}; } }),
+    model !== 'arome' && get(API).then(f => { if (model !== 'arome' && Array.isArray(f) && f.length === SPOTS.length) store.arome = {spots: f.map(x => ({hourly: x.hourly, daily: x.daily})), at: Date.now()}; })
+  ].map(p => Promise.resolve(p).catch(() => {}))); save(); redraw();
+};
+// Vrai si l'un d'eux a dû être publié depuis son dernier chargement.
+const othersDue = () => { const now = Date.now(); return now - lastOthers > 20 * 60e3 && Object.keys(MODELS).some(m => { if (m === model) return false; if (!store[m]) return true;
+  const D = DELAYS[m], step = 24 / D.length * 36e5; for (let t = Math.floor(now / step) * step, i = 0; i < 6; i++, t -= step) { const p = t + D[Math.round(t % 864e5 / step) % D.length] * 36e5 + SETTLE + 5 * 60e3; if (p <= now && p > store[m].at) return true; } return false; }); };
+const drawCompare = () => {
+  const cells = Object.keys(MODELS).map(m => { let r = null; try { r = store[m] && rows(spot, m, store[m]).find(r => r.k === sel && !r.far); } catch (e) {} return [m, r]; });
+  $('compare').hidden = !sel || cells.filter(c => c[1]).length < 2;
+  $('compare').innerHTML = `<p>Vent selon les modèles, ${sel ? 'à ' + +sel.slice(11) + '\u00a0h' : ''} (nœuds)</p><div role="group" aria-label="Comparer les modèles">` + cells.map(([m, r]) => `<button data-m="${m}" aria-pressed="${m === model}">${MODELS[m].name}<b${r ? ` class="${force(r.w)}"` : ''}>${r ? n(r.w) : '–'}</b></button>`).join('') + '</div>';
 };
 const load = async () => {
   if (busy) return; busy = true; failed = false; unavailable = ''; $('refresh').disabled = true; $('refresh').textContent = 'Mise à jour…';
@@ -468,7 +524,7 @@ pick('map', d => { spot = SPOTS.find(s => s.id === d.s); keep(); });
 pick('days', d => { day = d.d; sel = null; });
 pick('hours', d => { sel = d.k; });
 
-$('refresh').onclick = () => load();
+$('refresh').onclick = () => load().then(mark).then(loadOthers);
 
 // Installation : fenêtre du navigateur si elle existe (Android, Chrome, Edge), sinon mode d'emploi.
 let ask = null;
@@ -489,13 +545,15 @@ const snap = JSON.parse($('snap').textContent); if (snap) { data = store.arome =
 try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { if (c.data && (!data || c.data.at > data.at)) data = c.data; if (data) store.arome = data; for (const m in c.others || {}) if (MODELS[m]?.id && c.others[m]) store[m] = c.others[m]; newer(c.alerts); } spot = SPOTS.find(s => s.id === localStorage.getItem(KEY + ':spot')) || spot; lake = spot.lake; } catch (e) {}
 try { const m = localStorage.getItem('vent-lacs:modele'); if (Object.hasOwn(MODELS, m)) wanted = m; if (store[wanted]) { model = wanted; data = store[model]; } } catch (e) {}
 $('model').innerHTML = Object.keys(MODELS).map(k => `<option value="${k}">${label(k)}</option>`).join(''); $('model').value = wanted;
-$('model').onchange = async e => {
-  wanted = e.target.value; unavailable = ''; failed = false; try { localStorage.setItem('vent-lacs:modele', wanted); } catch (x) {}
-  const c = store[wanted]; if (c) { model = wanted; data = c; } draw();
-  if (!c || Date.now() - c.at > 6e5) { await loadModel(wanted); save(); draw(); }
+$('model').onchange = e => choose(e.target.value);
+$('compare').onclick = e => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== wanted) choose(b.dataset.m); };
+const choose = async m => {
+  wanted = m; unavailable = ''; failed = false; try { localStorage.setItem('vent-lacs:modele', wanted); } catch (x) {}
+  const c = store[wanted]; if (c) { model = wanted; data = c; } redraw();
+  if (!c || !c.runs || Date.now() - c.at > 6e5) { await loadModel(wanted); save(); draw(); } mark();
 };
 try { draw(); } catch (e) { data = null; draw(); }
-load();
+load().then(mark).then(loadOthers);
 const size = () => $('map').clientWidth + 'x' + (wide.matches ? $('map').clientHeight : 0);
 const sizer = new ResizeObserver(() => { if (size() !== sizer.w) { sizer.w = size(); draw(); } }); sizer.w = size(); sizer.observe($('map'));
 // Séparation carte / prévisions, sur PC. La taille choisie est gardée sur l'appareil.
@@ -511,6 +569,56 @@ const sizer = new ResizeObserver(() => { if (size() !== sizer.w) { sizer.w = siz
   sep.addEventListener('dblclick', () => { root.style.removeProperty('--carte'); try { localStorage.removeItem('vent-lacs:largeur'); } catch (e) {} show(); });
   show();
 }
-setInterval(load, 30 * 60e3);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); load(); } });
+// Page laissée ouverte : toutes les 20 s on met à jour le compte à rebours. Une fois l'heure prévue passée, on
+// demande seulement l'heure du dernier calcul, et on ne charge les prévisions que s'il y a du nouveau.
+let checking = false, lastCheck = 0, lastTry = 0, lastAlert = Date.now(), hour = key(Date.now());
+const watch = async () => {
+  const now = Date.now(), h = key(now);
+  if (h !== hour) { const day1 = h.slice(0, 10) !== hour.slice(0, 10), follow = sel === hour; hour = h; if (follow) sel = null; redraw(); if (day1) load(); } else countdown();
+  if (checking || busy || !data || wanted !== model) return; checking = true;
+  try {
+    if (now - lastAlert > 15 * 60e3) { lastAlert = now; await get('alertes.json').then(newer).then(() => { drawAlert(); save(); }).catch(() => {}); }
+    const m = model, d = data, metas = metasOf(m), runs = metas.map((q, i) => d.runs && d.runs[i]), dues = runs.map((r, i) => r ? nextOf(i ? 'ecmwf' : m, r[0]) : 0);
+    const ask = metas.filter((q, i) => now >= dues[i] && !(runs[i] && known[q] && known[q][0] > runs[i][0])), late = dues.every(t => now > t + 2 * 36e5);
+    if (ask.length && now - lastCheck >= (runs.includes(null) || runs.includes(undefined) ? 1 : late ? 15 : 5) * 60e3) {
+      lastCheck = now;
+      await Promise.all(ask.map(q => runOf(q).then(r => { if (!r) return; known[q] = r; const i = metas.indexOf(q); if (!runs[i] && d.at >= r[1] + SETTLE) d.runs = Object.assign([null, null], d.runs, {[i]: r}); })));
+      redraw();
+    }
+    const t = Date.now(), ready = metas.some(q => known[q] && t >= known[q][1] + SETTLE && d.at < known[q][1] + SETTLE);
+    if ((ready || failed || t - d.at > 12 * 36e5) && t - lastTry > 5 * 60e3 && model === m && !busy) {
+      lastTry = t; await loadModel(m); save();
+    }
+    announce();
+    if (othersDue()) loadOthers();
+  } finally { checking = false; }
+};
+setInterval(watch, 20e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) watch(); });
+addEventListener('online', () => { lastCheck = lastTry = 0; watch(); });
+
+// Notification du navigateur, tant que la page est ouverte. Android n'accepte que celles du service worker.
+const bell = $('bell'), canNotify = 'Notification' in window && location.protocol !== 'file:'; let bellOn = false;
+try { bellOn = canNotify && Notification.permission === 'granted' && localStorage.getItem('vent-lacs:notif') === '1'; } catch (e) {}
+const showBell = () => { bell.hidden = !canNotify; bell.setAttribute('aria-pressed', bellOn); bell.lastElementChild.textContent = bellOn ? 'Notifications activées' : 'Me prévenir'; };
+const pop = async (title, body) => {
+  const o = {body, icon: 'icon-192.png', tag: 'vent-lacs-maj', renotify: true}, reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+  try { if (reg && reg.active) await reg.showNotification(title, o); else { const x = new Notification(title, o); x.onclick = () => { focus(); x.close(); }; } } catch (e) {}
+};
+const notify = m => {
+  if (!bellOn || Notification.permission !== 'granted') return;
+  const now = key(Date.now()), all = rows(spot).filter(r => r.k >= now), list = all.filter(r => r.day === all[0].day), top = list.reduce((a, r) => r.w > a.w ? r : a, list[0]);
+  pop(MODELS[m].name + ' mis à jour', top ? `${spot.long || spot.name}, ${top.day === now.slice(0, 10) ? "aujourd'hui" : dayName(top.day, {weekday: 'long'})} : jusqu'à ${n(top.w)} nœuds vers ${top.h} h, vent ${du(top.d)}.` : 'Nouvelles prévisions reçues.');
+};
+bell.onclick = async () => {
+  $('bellmsg').textContent = '';
+  if (bellOn) bellOn = false;
+  else {
+    const p = await Notification.requestPermission(); bellOn = p === 'granted';
+    if (bellOn) pop('Notifications activées', 'Tu seras prévenu à chaque mise à jour du modèle affiché, tant que cette page reste ouverte.');
+    else $('bellmsg').textContent = p === 'denied' ? "Le navigateur bloque les notifications de ce site. Autorise-les avec l'icône à gauche de l'adresse, puis réessaie." : '';
+  }
+  try { localStorage.setItem('vent-lacs:notif', bellOn ? '1' : '0'); } catch (e) {} showBell();
+};
+showBell();
 }</script></body></html>

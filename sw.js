@@ -11,3 +11,5 @@ self.addEventListener('fetch', e => {
     return r;
   }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });
+// Un clic sur la notification ramène sur la page déjà ouverte.
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./'))); });
