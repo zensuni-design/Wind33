@@ -105,7 +105,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
 <p>Fetch long : signalé quand le vent traverse beaucoup de lac avant d'arriver au spot : plus de 3 km à Lacanau, plus de 4,5 km à Carcans-Hourtin. Plus cette distance est grande, plus le clapot a de place pour se former.</p>
 <p>Hauts-fonds : fonds visibles depuis l'espace sur une trentaine d'images Sentinel-2 par lac (2025 et 2026), donc peu d'eau ; la profondeur n'est pas connue et change avec le niveau du lac. Alios et banc de sable du Tedey : <a href="https://www.lacanau.fr/wp-content/uploads/2018/11/plan_du_lac.pdf">plan de la mairie de Lacanau</a> (2007), placés à 100 ou 200 m près. À Carcans-Hourtin, aucun emplacement d'alios n'a été trouvé : cela ne veut pas dire qu'il n'y en a pas. Fie-toi aux balises sur place.</p>
-<p>Étoile : à l'heure choisie, le vent arrive du lac ou longe la plage (onshore ou side-shore) et il a traversé au moins <span id="eau"></span> d'eau, à la plage ou en partant au travers sur <span id="travers"></span> au plus. Au milieu du lac, seule la distance d'eau compte. La force du vent n'est pas prise en compte.</p>
+<p>Étoile : à l'heure choisie, le vent a traversé au moins <span id="eau"></span> d'eau avant la zone de navigation, 700 m devant la plage. Un vent qui vient franchement de terre est exclu, mais il peut venir un peu de terre et pousser vers le large. Au milieu du lac, seule la distance d'eau compte. La force du vent n'est pas prise en compte.</p>
 <p>Conseil du jour : une généralité choisie d'après le vent, la saison et la météo prévus (front, averses, orages, brise thermique, nord sec). Elle s'appuie sur une dizaine d'années de mesures à Cazaux, au bord d'un autre lac de la région, pas sur des mesures ici.</p>
 <p>Vent changeant : signalé quand la direction prévue va et vient dans la journée (60° ou plus au total) et que le vent atteint 12 nœuds. C'est un indice tiré de l'expérience sur l'eau, pas une prévision du modèle.</p>
 <p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour. Au choix aussi : HARMONIE (DMI), GFS (NOAA), ICON (DWD), ECMWF et ARPEGE (Météo-France), pris au milieu de chaque lac. Le tout via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer></div>
@@ -127,8 +127,8 @@ const SPOTS = [
   {id: 'milieu-carcans', name: 'Milieu du lac', long: 'Milieu du lac de Carcans-Hourtin', lake: 1, cell: [45.13, -1.11], side: 'r'},
   {id: 'hourtin-port', name: 'Hourtin Port', lake: 1, cell: [45.18, -1.09], side: 'r'} // à la fin : les prévisions gardées dans le navigateur suivent cet ordre
 ];
-// Spots adaptés (règle de Benoît) : vent onshore ou side-shore à la plage, et au moins SUIT_KM d'eau traversés par le vent,
-// à la plage ou en partant au travers du vent sur ACROSS_KM au plus (une pointe voisine peut masquer le vent au bord).
+// Spots adaptés (règle de Benoît) : au moins SUIT_KM d'eau traversés par le vent, comptés 700 m devant la plage (voir off),
+// et un vent qui ne vient pas franchement de terre. Au milieu du lac, sans rive, seule l'eau compte.
 // Pour chaque plage : position (office de tourisme ou guides de plages ; à Lacanau Ville, la rive la plus proche du spot ;
 // à Bombannes, la rive au nord de la pointe et non la plage surveillée, au fond de l'anse, car Benoît dit Bombannes bon par nord)
 // et cap du large, mesuré sur le contour du lac dans un rayon de 600 m.
@@ -137,22 +137,9 @@ const BEACH = {moutchic: [45.0023, -1.1343, 156], 'grande-escoure': [44.9683, -1
 // Le milieu du lac n'a pas de plage : tout se passe au point donné.
 const off = ([lat, lon, sea], k) => ({lat: lat + Math.cos(sea * Math.PI / 180) * k / 111.2, lon: lon + Math.sin(sea * Math.PI / 180) * k / 111.2 / Math.cos(lat * Math.PI / 180)});
 SPOTS.forEach(s => { const b = BEACH[s.id]; if (b) { Object.assign(s, off(b, .2)); s.sail = {lake: s.lake, ...off(b, .7)}; } else [s.lat, s.lon] = s.cell; });
-const SUIT_KM = 1, ACROSS_KM = .2; // les deux seuils se changent ici seulement
-const dist = k => k < 1 ? Math.round(k * 1000) + '\u00a0m' : String(k).replace('.', ',') + '\u00a0km';
-document.getElementById('eau').textContent = dist(SUIT_KM); document.getElementById('travers').textContent = dist(ACROSS_KM);
-const SIDE = 100; // side-shore : jusqu'à 90° du large, plus 10° de marge car une plage n'est pas droite
-const suitCache = {}, suits = (s, d) => {
-  const b = BEACH[s.id]; if (!b) return !s.free && fetchKm(s, d) >= SUIT_KM; /* milieu du lac : pas de rive, seule l'eau compte */ const id = s.id + ':' + n(d); return suitCache[id] ??= best(s.lake, b, n(d)) >= SUIT_KM;
-};
-// La plus grande distance d'eau (km) trouvée ; 0 si le vent vient de terre.
-const best = (lake, [lat, lon, sea], d) => {
-  if (Math.abs((d - sea + 540) % 360 - 180) > SIDE) return 0;
-  const T = TREES[lake], M = waterMask(lake), cs = Math.cos(lat * Math.PI / 180), wet = (a, o) => { const u = Math.floor((o - T.x0) / (T.x1 - T.x0) * T.w), v = Math.floor((T.y1 - a) / (T.y1 - T.y0) * T.h); return u >= 0 && v >= 0 && u < T.w && v < T.h && M[v * T.w + u]; };
-  let top = fetchKm({lake, lat, lon}, d);
-  for (const side of [90, -90]) { const a = (d + side) * Math.PI / 180; let seen_ = false;
-    for (let t = .02; t <= ACROSS_KM + 1e-9; t += .02) { const y = lat + Math.cos(a) * t / 111.2, x = lon + Math.sin(a) * t / 111.2 / cs; if (wet(y, x)) { seen_ = true; top = Math.max(top, fetchKm({lake, lat: y, lon: x}, d)); } else if (seen_) break; } }
-  return top;
-};
+const SUIT_KM = 1, SIDE = 135; // seuils à changer ici : km d'eau, et écart maximal (degrés) entre le vent et le large ; 90 = side-shore
+document.getElementById('eau').textContent = String(SUIT_KM).replace('.', ',') + '\u00a0km';
+const suits = (s, d) => { const b = BEACH[s.id]; return !s.free && (!b || Math.abs((d - b[2] + 540) % 360 - 180) <= SIDE) && fetchKm(s, d) >= SUIT_KM; };
 const ASKED = SPOTS.filter(s => !s.mix); // points demandés à AROME, dans l'ordre de la réponse
 const wide = matchMedia('(min-width:900px) and (min-height:500px)');
 // km : hauteur montrée, kmW : largeur à garder visible sur PC, h : hauteur en pixels sur téléphone.
@@ -564,7 +551,7 @@ const draw = () => {
   const list = all.filter(r => r.day === day);
   if (!list.some(r => r.k === sel)) sel = list.length ? (list.find(r => r.k >= nk) || list[list.length - 1]).k : null; // le jour fini, la dernière heure
   const cache = new Map((spot.free ? [...SPOTS, spot] : SPOTS).map(s => [s, rows(s)])), at = s => cache.get(s).find(r => r.k === sel), cur = at(spot);
-  $('legend').insertAdjacentHTML('beforeend', cur && SPOTS.some(s => s.lake === lake && suits(s, cur.d)) ? '<br><svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.800l6-.8z"/></svg> Spot adapté : onshore ou side-shore, ' + dist(SUIT_KM) + ' d\'eau au moins' : '');
+  $('legend').insertAdjacentHTML('beforeend', cur && SPOTS.some(s => s.lake === lake && suits(s, cur.d)) ? '<br><svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.800l6-.8z"/></svg> Spot adapté : ' + document.getElementById('eau').textContent + ' d\'eau au moins, vent pas franchement de terre' : '');
   drawMap(at);
   $('spot').textContent = (spot.long || spot.name) + (cur ? (cur.k === nk ? ', maintenant' : ', ' + (day === today ? '' : day === tom ? 'demain ' : dayName(day, {weekday:'long'}) + ' ') + 'à ' + cur.h + ' h' + (cur.k < nk ? ', passé' : '')) : '');
   $('wind').innerHTML = cur ? num(cur.w) + '<small>nœuds</small>' : '';
