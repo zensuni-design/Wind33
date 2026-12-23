@@ -105,7 +105,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
 <p>Fetch long : signalé quand le vent traverse beaucoup de lac avant d'arriver au spot : plus de 3 km à Lacanau, plus de 4,5 km à Carcans-Hourtin. Plus cette distance est grande, plus le clapot a de place pour se former.</p>
 <p>Hauts-fonds : fonds visibles depuis l'espace sur une trentaine d'images Sentinel-2 par lac (2025 et 2026), donc peu d'eau ; la profondeur n'est pas connue et change avec le niveau du lac. Alios et banc de sable du Tedey : <a href="https://www.lacanau.fr/wp-content/uploads/2018/11/plan_du_lac.pdf">plan de la mairie de Lacanau</a> (2007), placés à 100 ou 200 m près. À Carcans-Hourtin, aucun emplacement d'alios n'a été trouvé : cela ne veut pas dire qu'il n'y en a pas. Fie-toi aux balises sur place.</p>
-<p>Étoile : à l'heure choisie, le vent arrive du lac ou longe la plage (onshore ou side-shore) et il a traversé au moins <span id="eau"></span> d'eau, à la plage ou en partant au travers sur <span id="travers"></span> au plus. La force du vent n'est pas prise en compte.</p>
+<p>Étoile : à l'heure choisie, le vent arrive du lac ou longe la plage (onshore ou side-shore) et il a traversé au moins <span id="eau"></span> d'eau, à la plage ou en partant au travers sur <span id="travers"></span> au plus. Au milieu du lac, seule la distance d'eau compte. La force du vent n'est pas prise en compte.</p>
 <p>Conseil du jour : une généralité choisie d'après le vent, la saison et la météo prévus (front, averses, orages, brise thermique, nord sec). Elle s'appuie sur une dizaine d'années de mesures à Cazaux, au bord d'un autre lac de la région, pas sur des mesures ici.</p>
 <p>Vent changeant : signalé quand la direction prévue va et vient dans la journée (60° ou plus au total) et que le vent atteint 12 nœuds. C'est un indice tiré de l'expérience sur l'eau, pas une prévision du modèle.</p>
 <p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour. Au choix aussi : HARMONIE (DMI), GFS (NOAA), ICON (DWD), ECMWF et ARPEGE (Météo-France), pris au milieu de chaque lac. Le tout via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer></div>
@@ -142,7 +142,7 @@ const dist = k => k < 1 ? Math.round(k * 1000) + '\u00a0m' : String(k).replace('
 document.getElementById('eau').textContent = dist(SUIT_KM); document.getElementById('travers').textContent = dist(ACROSS_KM);
 const SIDE = 100; // side-shore : jusqu'à 90° du large, plus 10° de marge car une plage n'est pas droite
 const suitCache = {}, suits = (s, d) => {
-  const b = BEACH[s.id]; if (!b) return false; const id = s.id + ':' + n(d); return suitCache[id] ??= best(s.lake, b, n(d)) >= SUIT_KM;
+  const b = BEACH[s.id]; if (!b) return !s.free && fetchKm(s, d) >= SUIT_KM; /* milieu du lac : pas de rive, seule l'eau compte */ const id = s.id + ':' + n(d); return suitCache[id] ??= best(s.lake, b, n(d)) >= SUIT_KM;
 };
 // La plus grande distance d'eau (km) trouvée ; 0 si le vent vient de terre.
 const best = (lake, [lat, lon, sea], d) => {
