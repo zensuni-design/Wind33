@@ -109,21 +109,21 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour. Au choix aussi : HARMONIE (DMI), GFS (NOAA), ICON (DWD), ECMWF et ARPEGE (Météo-France), pris au milieu de chaque lac. Le tout via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer></div>
 <script type="application/json" id="snap">null</script>
 <script>{
-// Un point par spot : la maille AROME (environ 1 km) la plus proche que le modèle traite comme de l'eau.
+// cell : la maille AROME (environ 1 km) la plus proche que le modèle traite comme de l'eau.
 // Au bord, AROME voit souvent de la forêt et sous-estime le vent d'environ 30 %.
 // mix : pas de maille à soi, vent mélangé à partir des autres spots du lac (La Gracieuse, juste au nord de Bombannes).
 // side : place de l'étiquette sur la carte (l gauche, r droite, b dessous), dy : décalage vertical en pixels.
 const SPOTS = [
-  {id: 'moutchic', name: 'Le Moutchic', lake: 0, lat: 44.99, lon: -1.13, side: 'l'},
-  {id: 'grande-escoure', name: 'La Grande Escoure', lake: 0, lat: 44.97, lon: -1.13, side: 'l'},
-  {id: 'lacanau-ville', name: 'Lacanau Ville', lake: 0, lat: 44.98, lon: -1.10, side: 'r', dy: -22},
-  {id: 'milieu-lacanau', name: 'Milieu du lac', long: 'Milieu du lac de Lacanau', lake: 0, lat: 44.98178, lon: -1.11742, side: 'b'},
-  {id: 'piqueyrot', name: 'Piqueyrot', lake: 1, lat: 45.19, lon: -1.11, side: 'l'},
-  {id: 'gracieuse', name: 'La Gracieuse', lake: 1, lat: 45.106, lon: -1.136, side: 'l', dy: -10, mix: true},
-  {id: 'bombannes', name: 'Bombannes', lake: 1, lat: 45.09, lon: -1.13, side: 'l', dy: 6},
-  {id: 'maubuisson', name: 'Maubuisson', lake: 1, lat: 45.07, lon: -1.13, side: 'r'},
-  {id: 'milieu-carcans', name: 'Milieu du lac', long: 'Milieu du lac de Carcans-Hourtin', lake: 1, lat: 45.13, lon: -1.11, side: 'r'},
-  {id: 'hourtin-port', name: 'Hourtin Port', lake: 1, lat: 45.18, lon: -1.09, side: 'r'} // à la fin : les prévisions gardées dans le navigateur suivent cet ordre
+  {id: 'moutchic', name: 'Le Moutchic', lake: 0, cell: [44.99, -1.13], side: 'l'},
+  {id: 'grande-escoure', name: 'La Grande Escoure', lake: 0, cell: [44.97, -1.13], side: 'l'},
+  {id: 'lacanau-ville', name: 'Lacanau Ville', lake: 0, cell: [44.98, -1.10], side: 'r', dy: -22},
+  {id: 'milieu-lacanau', name: 'Milieu du lac', long: 'Milieu du lac de Lacanau', lake: 0, cell: [44.98178, -1.11742], side: 'b'},
+  {id: 'piqueyrot', name: 'Piqueyrot', lake: 1, cell: [45.19, -1.11], side: 'l'},
+  {id: 'gracieuse', name: 'La Gracieuse', lake: 1, side: 'l', dy: -10, mix: true},
+  {id: 'bombannes', name: 'Bombannes', lake: 1, cell: [45.09, -1.13], side: 'l', dy: 6},
+  {id: 'maubuisson', name: 'Maubuisson', lake: 1, cell: [45.07, -1.13], side: 'r'},
+  {id: 'milieu-carcans', name: 'Milieu du lac', long: 'Milieu du lac de Carcans-Hourtin', lake: 1, cell: [45.13, -1.11], side: 'r'},
+  {id: 'hourtin-port', name: 'Hourtin Port', lake: 1, cell: [45.18, -1.09], side: 'r'} // à la fin : les prévisions gardées dans le navigateur suivent cet ordre
 ];
 // Spots adaptés (règle de Benoît) : vent onshore ou side-shore à la plage, et au moins SUIT_KM d'eau traversés par le vent,
 // à la plage ou en partant au travers du vent sur ACROSS_KM au plus (une pointe voisine peut masquer le vent au bord).
@@ -131,6 +131,10 @@ const SPOTS = [
 // à Bombannes, la rive au nord de la pointe et non la plage surveillée, au fond de l'anse, car Benoît dit Bombannes bon par nord)
 // et cap du large, mesuré sur le contour du lac dans un rayon de 600 m.
 const BEACH = {moutchic: [45.0023, -1.1343, 156], 'grande-escoure': [44.9683, -1.1421, 60], 'lacanau-ville': [44.981, -1.0985, 223], piqueyrot: [45.1981, -1.1226, 110], gracieuse: [45.1061, -1.1385, 47], bombannes: [45.092, -1.135, 90], maubuisson: [45.0702, -1.1412, 62], 'hourtin-port': [45.1793, -1.086, 255]};
+// Sur la carte, le repère est posé 200 m devant la plage ; le fetch se mesure 700 m devant, là où l'on navigue.
+// Le milieu du lac n'a pas de plage : tout se passe au point donné.
+const off = ([lat, lon, sea], k) => ({lat: lat + Math.cos(sea * Math.PI / 180) * k / 111.2, lon: lon + Math.sin(sea * Math.PI / 180) * k / 111.2 / Math.cos(lat * Math.PI / 180)});
+SPOTS.forEach(s => { const b = BEACH[s.id]; if (b) { Object.assign(s, off(b, .2)); s.sail = {lake: s.lake, ...off(b, .7)}; } else [s.lat, s.lon] = s.cell; });
 const SUIT_KM = 1, ACROSS_KM = .2; // les deux seuils se changent ici seulement
 const dist = k => k < 1 ? Math.round(k * 1000) + '\u00a0m' : String(k).replace('.', ',') + '\u00a0km';
 document.getElementById('eau').textContent = dist(SUIT_KM); document.getElementById('travers').textContent = dist(ACROSS_KM);
@@ -157,7 +161,7 @@ const TREES = [{"w":147,"h":237,"x0":-1.1559,"y0":44.92699,"x1":-1.08116,"y1":45
 // Vacances de secours si le site de l'Éducation nationale ne répond pas : [nom, début, reprise, zones].
 let HOLS = [["Vacances de Noël",'2026-12-19','2027-01-04','ABC'],["Vacances d'Hiver",'2027-02-06','2027-02-22','C'],["Vacances d'Hiver",'2027-02-13','2027-03-01','A'],["Vacances d'Hiver",'2027-02-20','2027-03-08','B'],["Vacances de Printemps",'2027-04-03','2027-04-19','C'],["Vacances de Printemps",'2027-04-10','2027-04-26','A'],["Vacances de Printemps",'2027-04-17','2027-05-03','B'],["Pont de l'Ascension",'2027-05-07','2027-05-08','ABC'],["Vacances d'Été",'2027-07-03','2027-09-02','ABC']];
 
-const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + ASKED.map(s => s.lat) + '&longitude=' + ASKED.map(s => s.lon) +
+const API = 'https://api.open-meteo.com/v1/forecast?latitude=' + ASKED.map(s => s.cell[0]) + '&longitude=' + ASKED.map(s => s.cell[1]) +
   '&models=meteofrance_arome_france_hd,meteofrance_seamless,ecmwf_ifs&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,weather_code&daily=sunrise,sunset&wind_speed_unit=kn&timezone=Europe%2FParis&forecast_days=4&cell_selection=nearest';
 // Autres modèles au choix. Leur maille (2 à 13 km) est trop large pour les spots : deux voisins y tombent
 // sur de la mer ou de la forêt au hasard. On prend donc un seul point par lac, au milieu.
@@ -230,7 +234,7 @@ let data = null, alerts = null, lake = 0, spot = SPOTS[0], day = null, sel = nul
 const freeAt = (l, lat, lon) => ({id: 'libre', name: 'Point choisi', lake: l, lat, lon, free: true});
 const byId = id => spot.free && id === spot.id ? spot : SPOTS.find(s => s.id === id);
 const blend = (s, m, from) => {
-  const near = ASKED.filter(q => q.lake === s.lake).map(q => { const x = (q.lon - s.lon) * Math.cos(s.lat * Math.PI / 180), y = q.lat - s.lat; return {p: 1 / (x * x + y * y + 1e-9), r: new Map(rows(q, m, from).map(r => [r.k, r]))}; }).sort((a, b) => b.p - a.p);
+  const near = ASKED.filter(q => q.lake === s.lake).map(q => { const x = (q.cell[1] - s.lon) * Math.cos(s.lat * Math.PI / 180), y = q.cell[0] - s.lat; return {p: 1 / (x * x + y * y + 1e-9), r: new Map(rows(q, m, from).map(r => [r.k, r]))}; }).sort((a, b) => b.p - a.p);
   const out = [];
   for (const [k, base] of near[0].r) {
     const all = near.map(q => [q.p, q.r.get(k)]).filter(a => a[1] && a[1].far === base.far), P = all.reduce((t, a) => t + a[0], 0), avg = f => all.reduce((t, [p, r]) => t + p * f(r), 0) / P, rad = Math.PI / 180;
@@ -385,6 +389,7 @@ const turning = (lk, d) => {
 // Signalé au-delà de LAKES[].long : 3 km à Lacanau, plus petit, 4,5 km à Carcans-Hourtin.
 const kmCache = {}, isLong = (s, d) => fetchKm(s, d) > LAKES[s.lake].long;
 const fetchKm = (s, d) => {
+  if (s.sail) s = s.sail;
   const id = [s.lat, s.lon, n(d)].join(':'); if (id in kmCache) return kmCache[id];
   const T = TREES[s.lake], M = waterMask(s.lake), wet = (x, y) => x >= 0 && y >= 0 && x < T.w && y < T.h && M[y * T.w + x], cx = (s.lon - T.x0) / (T.x1 - T.x0) * T.w - .5, cy = (T.y1 - s.lat) / (T.y1 - T.y0) * T.h - .5;
   // Départ : la maille d'eau la plus proche du spot.
