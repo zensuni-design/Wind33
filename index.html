@@ -102,6 +102,7 @@ html,body{height:100%}body{overflow:hidden;display:grid;grid-template:auto auto 
 <p>Clapot : estimé d'après le vent moyen au milieu du lac, la distance d'eau libre au vent (le fetch), l'abri des arbres et la profondeur moyenne du lac (2,6 m à Lacanau, 3,4 m à Carcans-Hourtin). Derrière une rive, une pointe ou une île, les vagues repartent de zéro. Formule du Shore Protection Manual, sans les hauts-fonds.</p>
 <p>Photo autour des lacs : satellite Sentinel-2, 6 juillet 2026, assombrie. Contient des données Copernicus Sentinel modifiées.</p>
 <p>Fetch long : signalé quand le vent traverse beaucoup de lac avant d'arriver au spot : plus de 3 km à Lacanau, plus de 4,5 km à Carcans-Hourtin. Plus cette distance est grande, plus le clapot a de place pour se former.</p>
+<p>Conseil du jour : une généralité choisie d'après le vent, la saison et la météo prévus (front, averses, orages, brise thermique, nord sec). Elle s'appuie sur une dizaine d'années de mesures à Cazaux, au bord d'un autre lac de la région, pas sur des mesures ici.</p>
 <p>Vent changeant : signalé quand la direction prévue va et vient dans la journée (60° ou plus au total) et que le vent atteint 12 nœuds. C'est un indice tiré de l'expérience sur l'eau, pas une prévision du modèle.</p>
 <p>Vent et températures : modèle AROME HD de Météo-France sur 2 jours environ, puis modèle européen ECMWF jusqu'au 3e jour. Au choix aussi : HARMONIE (DMI), GFS (NOAA), ICON (DWD), ECMWF et ARPEGE (Météo-France), pris au milieu de chaque lac. Le tout via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/">MeteoAlarm</a>. Vacances : <a href="https://data.education.gouv.fr/">Éducation nationale</a>. Carte : © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps. Hauteur des arbres : Meta et World Resources Institute (CC BY 4.0).</p></details></footer></div>
 <script type="application/json" id="snap">null</script>
@@ -315,6 +316,29 @@ const fetchGrid = (i, d) => {
 const waveH = (kt, F, prof) => { const U = kt * .5144, g = 9.81; if (U < .5 || F <= 0) return 0; const A = Math.tanh(.53 * (g * prof / U ** 2) ** .75); return .283 * U ** 2 / g * A * Math.tanh(.0125 * (g * F / U ** 2) ** .42 / A); };
 const chopAt = (i, wind, lat, lon) => { if (!wind) return null; const T = TREES[i], G = fetchGrid(i, wind.d), q = Math.floor((lon - T.x0) / (T.x1 - T.x0) * T.w / CELL), r = Math.floor((T.y1 - lat) / (T.y1 - T.y0) * T.h / CELL); return q < 0 || r < 0 || q >= G.w || r >= G.h || !G.W[r * G.w + q] ? null : waveH(wind.w, G.F[r * G.w + q], LAKES[i].depth); };
 const chopImage = (i, wind) => { const G = fetchGrid(i, wind.d); return paint(G.w, G.h, k => G.W[k], k => Math.min(215, (waveH(wind.w, G.F[k], LAKES[i].depth) / .4) ** 1.5 * 215), [127, 214, 230]); };
+// Conseil du jour, au plus un, tiré des prévisions au milieu du lac. Les cas gardés sont ceux que confirment les mesures
+// de Cazaux (bord de lac, 50 km au sud, 2014-2025, de 9 h à 19 h) :
+// - ouest et nord-ouest avec pluie : rafales 2,1 fois le vent moyen, contre 1,7 par nord ou nord-ouest secs et 1,9 par ouest sec ;
+// - sud-ouest puis pluie : passe à l'ouest ou au nord-ouest dans les 9 h, 7 fois sur 10 ;
+// - matin calme et sec, de mai à août : brise d'ouest à nord-ouest l'après-midi, 6 jours sur 10 (45 % en avril et septembre).
+// Le vent d'est n'y est pas plus haché que les autres : pas de conseil.
+const tip = (lk, d) => {
+  const R = rows(MIDS[lk]).filter(r => r.day === d), wet = r => r.c >= 51 && r.c <= 67 || r.c >= 80 && r.c <= 82, west = r => r.d >= 240 && r.d <= 340, month = +d.slice(5, 7);
+  const storm = R.find(r => r.c >= 95); if (storm) return `Orages possibles vers ${storm.h}\u00a0h : rafales soudaines, direction imprévisible`;
+  const rain = R.find(wet), sw = R.findIndex(r => r.d >= 170 && r.d < 240 && r.w >= 8), turn = sw < 0 ? -1 : R.findIndex((r, i) => i > sw && r.d >= 260 && r.d <= 340 && r.w >= 8);
+  if (turn > 0 && R.slice(0, turn + 3).some(wet)) return `Passage de front : le vent tourne à l'ouest vers ${R[turn].h}\u00a0h et peut forcir. L'heure peut varier`;
+  const windy = R.filter(r => r.w >= 8), W = windy.filter(west);
+  if (rain && W.filter(r => r.h >= rain.h).length >= 3) return `Vent d'ouest avec averses : souvent irrégulier, plus fort sous les averses`;
+  if (rain) return '';
+  const am = R.filter(r => r.h >= 8 && r.h <= 10), pm = R.filter(r => r.h >= 14 && r.h <= 19), calm = am.length ? am.reduce((t, r) => t + r.w, 0) / am.length : 99;
+  if (month >= 4 && month <= 9 && calm < 7 && pm.length) {
+    const top = pm.reduce((a, r) => r.w > a.w ? r : a);
+    if (west(top) && top.w >= calm + 2.5 && pm.filter(r => r.c === 3 || r.c === 45 || r.c === 48).length <= pm.length / 2) return `Brise thermique probable : plus forte vers ${top.h}\u00a0h, elle faiblit en soirée`;
+  }
+  if (windy.length >= 4 && windy.filter(r => r.d >= 315 || r.d <= 45).length >= windy.length * .75 && !turning(lk, d)) return `Vent de nord par temps sec : souvent plus régulier qu'un vent d'ouest`;
+  return '';
+};
+
 // Vent changeant : la direction prévue hésite dans la journée au lieu de tourner régulièrement. On additionne les
 // degrés parcourus d'heure en heure, moins la rotation d'ensemble, en moyenne sur les spots du lac. Signalé dès 60°
 // si le vent atteint 12 nœuds : environ un jour sur cinq sur 60 jours d'AROME (octobre à décembre 2026).
@@ -511,7 +535,7 @@ const draw = () => {
   $('days').innerHTML = days.map(d => `<button data-d="${d}" aria-pressed="${d === day}">${d === today ? "Aujourd'hui" : d === tom ? 'Demain' : dayName(d, {weekday:'long'}).replace(/^./, c => c.toUpperCase())}</button>`).join('');
   if (day) {
     const full = cache.get(spot).filter(r => r.day === day && r.T != null), avg = a => a.length ? n(a.reduce((s, r) => s + r.T, 0) / a.length) + ' °C' : '–', c = crowd(day);
-    $('info').innerHTML = `<li>Matin <b>${avg(full.filter(r => r.h < 13))}</b>, après-midi <b>${avg(full.filter(r => r.h >= 13))}</b></li><li class="${c.busy ? 'busy' : ''}">${esc(c.text)}</li>${turning(lake, day) ? '<li class="turn">Vent changeant : périodes plus fortes possibles</li>' : ''}`;
+    $('info').innerHTML = `<li>Matin <b>${avg(full.filter(r => r.h < 13))}</b>, après-midi <b>${avg(full.filter(r => r.h >= 13))}</b></li><li class="${c.busy ? 'busy' : ''}">${esc(c.text)}</li>${turning(lake, day) ? '<li class="turn">Vent changeant : périodes plus fortes possibles</li>' : ''}${(t => t && `<li class="turn">${t}</li>`)(tip(lake, day))}`;
   } else $('info').innerHTML = '<li>Plus de prévisions de jour disponibles.</li>';
   const max = Math.max(25, ...SPOTS.flatMap(s => cache.get(s).map(r => r.g)));
   $('hours').innerHTML = list.map((r, i) => (r.far && (!i || !list[i - 1].far) ? `<li class="note">${i ? 'À partir de ' + r.h + ' h, moins' : 'Moins'} précis : modèle européen, AROME ne va pas si loin.</li>` : '') + `<li class="${(r.far ? 'far ' : '') + (r.k < nk ? 'past' : '')}"><button data-k="${r.k}" aria-pressed="${r.k === sel}"><span class="h">${r.h} h${isLong(spot, r.d) ? `<small title="Fetch long">${WAVE} ${n(fetchKm(spot, r.d))}\u00a0km</small>` : ''}</span><span class="w">${skySvg(r.c)}</span><span class="b"><i style="width:${r.g / max * 100}%"></i><i style="width:${r.w / max * 100}%"></i></span><span class="v"><b class="${force(r.w)}">${n(r.w)}</b> <small>nds</small> <em>raf. <span class="${gap(r.w, r.g)}">${n(r.g)}</span></em></span><span class="d">${arrow(r.d)}${dir(r.d)}</span></button></li>`).join('');
