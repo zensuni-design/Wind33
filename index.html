@@ -390,11 +390,15 @@ let layer = 'abri', lakeWind = null;
 // avancent avec lui. Leur taille est relue à chaque image : elles grossissent en traversant le lac,
 // s'arrêtent sur une rive et repartent petites derrière.
 let travel = 0, rolling = 0;
+// Vitesse des crêtes (pixels par seconde) selon le vent au milieu du lac (nœuds), réglée d'après Benoît : presque immobile
+// sous 8 nœuds, un peu de mouvement ensuite, nettement plus vite à partir de 13. Progressif entre deux paliers.
+const CHOP_SPEED = [[0, .5], [7, 1.5], [8, 3], [12, 9], [13, 12], [16, 25], [20, 36], [30, 55]];
+const chopSpeed = w => { const i = CHOP_SPEED.findIndex(p => p[0] >= w); if (i < 1) return CHOP_SPEED[i ? CHOP_SPEED.length - 1 : 0][1]; const [a, u] = CHOP_SPEED[i - 1], [b, v] = CHOP_SPEED[i]; return u + (v - u) * (w - a) / (b - a); };
 const crests = dt => {
   const el = $('crest'); if (!el || !lakeWind) return false;
   const L = LAKES[lake], W = el.clientWidth, H = el.clientHeight, k = scale(), dpr = Math.min(2, devicePixelRatio || 1), x = el.getContext('2d');
   if (el.width !== Math.round(W * dpr) || el.height !== Math.round(H * dpr)) { el.width = Math.round(W * dpr); el.height = Math.round(H * dpr); }
-  travel += dt * (4 + lakeWind.w * 1.5);
+  travel += dt * chopSpeed(lakeWind.w);
   const a = lakeWind.d * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), kx = 111.2 * Math.cos(L.lat * Math.PI / 180);
   // (u, v) en pixels depuis le centre du lac : u en travers du vent, v dans le sens du vent.
   const ox = W / 2 - view.x * k, oy = H / 2 - view.y * k, mx = W / 2 - ox, my = H / 2 - oy, cu = mx * ca + my * sa, cv = my * ca - mx * sa, R = Math.hypot(W, H) / 2 + 12, step = 19;
