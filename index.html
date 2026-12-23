@@ -122,14 +122,15 @@ const SPOTS = [
   {id: 'gracieuse', name: 'La Gracieuse', lake: 1, lat: 45.106, lon: -1.136, side: 'l', dy: -10, mix: true},
   {id: 'bombannes', name: 'Bombannes', lake: 1, lat: 45.09, lon: -1.13, side: 'l', dy: 6},
   {id: 'maubuisson', name: 'Maubuisson', lake: 1, lat: 45.07, lon: -1.13, side: 'r'},
-  {id: 'milieu-carcans', name: 'Milieu du lac', long: 'Milieu du lac de Carcans-Hourtin', lake: 1, lat: 45.13, lon: -1.11, side: 'r'}
+  {id: 'milieu-carcans', name: 'Milieu du lac', long: 'Milieu du lac de Carcans-Hourtin', lake: 1, lat: 45.13, lon: -1.11, side: 'r'},
+  {id: 'hourtin-port', name: 'Hourtin Port', lake: 1, lat: 45.18, lon: -1.09, side: 'r'} // à la fin : les prévisions gardées dans le navigateur suivent cet ordre
 ];
 // Spots adaptés (règle de Benoît) : vent onshore ou side-shore à la plage, et au moins SUIT_KM d'eau traversés par le vent,
 // à la plage ou en partant au travers du vent sur ACROSS_KM au plus (une pointe voisine peut masquer le vent au bord).
 // Pour chaque plage : position (office de tourisme ou guides de plages ; à Lacanau Ville, la rive la plus proche du spot ;
 // à Bombannes, la rive au nord de la pointe et non la plage surveillée, au fond de l'anse, car Benoît dit Bombannes bon par nord)
 // et cap du large, mesuré sur le contour du lac dans un rayon de 600 m.
-const BEACH = {moutchic: [45.0023, -1.1343, 156], 'grande-escoure': [44.9683, -1.1421, 60], 'lacanau-ville': [44.981, -1.0985, 223], piqueyrot: [45.1981, -1.1226, 110], gracieuse: [45.1061, -1.1385, 47], bombannes: [45.092, -1.135, 90], maubuisson: [45.0702, -1.1412, 62]};
+const BEACH = {moutchic: [45.0023, -1.1343, 156], 'grande-escoure': [44.9683, -1.1421, 60], 'lacanau-ville': [44.981, -1.0985, 223], piqueyrot: [45.1981, -1.1226, 110], gracieuse: [45.1061, -1.1385, 47], bombannes: [45.092, -1.135, 90], maubuisson: [45.0702, -1.1412, 62], 'hourtin-port': [45.1793, -1.086, 255]};
 const SUIT_KM = 1, ACROSS_KM = .2; // les deux seuils se changent ici seulement
 const dist = k => k < 1 ? Math.round(k * 1000) + '\u00a0m' : String(k).replace('.', ',') + '\u00a0km';
 document.getElementById('eau').textContent = dist(SUIT_KM); document.getElementById('travers').textContent = dist(ACROSS_KM);
@@ -664,7 +665,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 try { if (localStorage.getItem('vent-lacs:carte') === 'clapot') layer = 'clapot'; } catch (e) {}
 const snap = JSON.parse($('snap').textContent); if (snap) { data = store.arome = snap.data; alerts = snap.alerts; }
-try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { if (c.data && (!data || c.data.at > data.at)) data = c.data; if (data) store.arome = data; for (const m in c.others || {}) if (MODELS[m]?.id && c.others[m]) store[m] = c.others[m]; newer(c.alerts); } const id = localStorage.getItem(KEY + ':spot') || '', [f, l, a, o] = id.split(':'); spot = f === 'libre' && LAKES[l] && +a && +o ? freeAt(+l, +a, +o) : SPOTS.find(s => s.id === id) || spot; lake = spot.lake; } catch (e) {}
+try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { if (c.data && (!data || c.data.at > data.at)) data = c.data; if (data) { while (data.spots.length < ASKED.length) data.spots.push(data.spots[data.spots.length - 1]); store.arome = data; } // spot ajouté depuis : milieu du lac en attendant
+  for (const m in c.others || {}) if (MODELS[m]?.id && c.others[m]) store[m] = c.others[m]; newer(c.alerts); } const id = localStorage.getItem(KEY + ':spot') || '', [f, l, a, o] = id.split(':'); spot = f === 'libre' && LAKES[l] && +a && +o ? freeAt(+l, +a, +o) : SPOTS.find(s => s.id === id) || spot; lake = spot.lake; } catch (e) {}
 try { const m = localStorage.getItem('vent-lacs:modele'); if (Object.hasOwn(MODELS, m)) wanted = m; if (store[wanted]) { model = wanted; data = store[model]; } } catch (e) {}
 $('model').innerHTML = Object.keys(MODELS).map(k => `<option value="${k}">${label(k)}</option>`).join(''); $('model').value = wanted;
 $('model').onchange = e => choose(e.target.value);
