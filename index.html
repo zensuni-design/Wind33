@@ -392,7 +392,7 @@ let layer = 'abri', lakeWind = null;
 let travel = 0, rolling = 0;
 // Vitesse des crêtes (pixels par seconde) selon le vent au milieu du lac (nœuds), réglée d'après Benoît : presque immobile
 // sous 8 nœuds, un peu de mouvement ensuite, nettement plus vite à partir de 13. Progressif entre deux paliers.
-const CHOP_SPEED = [[0, .5], [7, 1.5], [8, 3], [12, 9], [13, 12], [16, 25], [20, 36], [30, 55]];
+const CHOP_SPEED = [[0, 2], [7, 4], [8, 6], [12, 17], [13, 21], [16, 40], [20, 54], [30, 78]];
 const chopSpeed = w => { const i = CHOP_SPEED.findIndex(p => p[0] >= w); if (i < 1) return CHOP_SPEED[i ? CHOP_SPEED.length - 1 : 0][1]; const [a, u] = CHOP_SPEED[i - 1], [b, v] = CHOP_SPEED[i]; return u + (v - u) * (w - a) / (b - a); };
 const crests = dt => {
   const el = $('crest'); if (!el || !lakeWind) return false;
