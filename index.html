@@ -391,8 +391,10 @@ let layer = 'abri', lakeWind = null;
 // s'arrêtent sur une rive et repartent petites derrière.
 let travel = 0, rolling = 0;
 // Vitesses d'animation en pixels par seconde selon le vent en nœuds, réglées d'après Benoît, progressives entre deux paliers.
-// Clapot : calme sous 8 nœuds, nettement plus vite à partir de 13. Traits de vent : à peine sous 4 nœuds, puis de plus en plus.
-const CHOP_SPEED = [[0, 2], [7, 4], [8, 6], [12, 17], [13, 21], [16, 40], [20, 54], [30, 78]];
+// Clapot : calme sous 8 nœuds, nettement plus vite à partir de 12. Traits de vent : à peine sous 4 nœuds, puis de plus en plus.
+const CHOP_SPEED = [[0, 1.5], [7, 3], [8, 4], [11, 10], [12, 15], [16, 34], [20, 46], [30, 68]];
+// Netteté des crêtes (0 à 1) selon le vent : discrètes sous 12 nœuds, franches ensuite.
+const CHOP_ALPHA = [[8, .5], [11, .7], [12, 1]];
 const WIND_SPEED = [[0, 1], [4, 4], [8, 16], [13, 38], [20, 80], [30, 130]];
 const paceAt = (T, w) => { const i = T.findIndex(p => p[0] >= w); if (i < 1) return T[i ? T.length - 1 : 0][1]; const [a, u] = T[i - 1], [b, v] = T[i]; return u + (v - u) * (w - a) / (b - a); };
 const crests = dt => {
@@ -410,7 +412,7 @@ const crests = dt => {
     const h = chopAt(lake, lakeWind, L.lat - py / k / 111.2, L.lon + px / k / kx); if (h == null || h < .015) continue;
     // Chaque crête naît et s'efface en 70 px environ, chacune à son moment.
     const m = Math.min(h, .4), z = 1.5 + m * 22, life = Math.sin(Math.PI * ((travel / 70 + r * 7) % 1));
-    x.globalAlpha = (.55 + m) * life * Math.min(1, (h - .015) / .015); x.lineWidth = .9 + m * 4.5; x.beginPath(); x.moveTo(u - z, v); x.quadraticCurveTo(u, v + z * .9, u + z, v); x.stroke();
+    x.globalAlpha = (.55 + m) * paceAt(CHOP_ALPHA, lakeWind.w) * life * Math.min(1, (h - .015) / .015); x.lineWidth = .9 + m * 4.5; x.beginPath(); x.moveTo(u - z, v); x.quadraticCurveTo(u, v + z * .9, u + z, v); x.stroke();
   }
   return true;
 };
